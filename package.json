@@ -17,8 +17,8 @@
     "preview": "vp preview"
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.5",
-    "hono": "^4.13.13",
+    "@hono/node-server": "^2.1.6",
+    "hono": "^4.13.16",
     "lucide-react": "^1.60.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
