@@ -27,6 +27,14 @@ jobs:
           version: "1.4.0"
           node-version: "26.14.0"
           cache: true
+      - name: Print tool versions
+        run: |
+          vp_version=$(vp --version)
+          node_version=$(node --version)
+          pnpm_version=$(pnpm --version)
+          echo "vp: $vp_version"
+          echo "node: $node_version"
+          echo "pnpm: $pnpm_version"
       - run: vp check
       - run: vp run knip
       - run: vp test
