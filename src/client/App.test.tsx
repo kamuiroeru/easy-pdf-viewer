@@ -21,7 +21,9 @@ describe("directory routes", () => {
   it("loads the root and shows an empty directory", async () => {
     renderDirectory();
     expect(screen.getByRole("status").textContent).toContain("読み込み中");
-    expect(await screen.findByText("フォルダはありません。")).toBeTruthy();
+    expect(await screen.findByText("空フォルダです")).toBeTruthy();
+    expect(screen.queryAllByRole("region")).toHaveLength(0);
+    expect(screen.queryAllByRole("heading", { name: /^(Directories|Files)/ })).toHaveLength(0);
     expect(screen.queryByRole("link", { name: "親ディレクトリへ戻る" })).toBeNull();
     expect(fetch).toHaveBeenCalledWith(
       "/api/directories?path=",

@@ -23,13 +23,21 @@ export const DirectoryResults = memo(function DirectoryResults(props: {
   const matchingEntries = searchableEntries
     .filter(({ searchName }) => searchName.includes(normalizedQuery))
     .map(({ entry }) => entry);
+  if (matchingEntries.length === 0) {
+    return (
+      <p className="mt-3 text-[#9eafa3]">
+        {entries.length === 0 ? "空フォルダです" : "検索条件に一致する項目はありません。"}
+      </p>
+    );
+  }
+
   const directories = matchingEntries.filter((entry) => entry.kind === "directory");
   const files = matchingEntries.filter((entry) => entry.kind === "file");
 
   return (
     <>
-      <DirectoryList directories={directories} hasQuery={Boolean(query)} />
-      <FileList files={files} hasQuery={Boolean(query)} />
+      {directories.length > 0 && <DirectoryList directories={directories} />}
+      {files.length > 0 && <FileList files={files} />}
     </>
   );
 });
