@@ -2,6 +2,16 @@
 
 @theme {
   --spacing: 4px;
+  --animate-directory-loading: show-directory-loading 0s 250ms both;
+
+  @keyframes show-directory-loading {
+    from {
+      display: none;
+    }
+    to {
+      display: block;
+    }
+  }
 }
 
 @layer base {

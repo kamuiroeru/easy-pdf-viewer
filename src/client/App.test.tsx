@@ -62,9 +62,14 @@ describe("directory routes", () => {
       }),
     );
     await user.click(child);
-    expect(screen.getByRole("status").textContent).toContain("読み込み中");
+    expect(screen.getByRole("main").getAttribute("aria-busy")).toBe("true");
+    expect(screen.getByRole("link", { name: "子 #/" })).toBeTruthy();
+    expect(screen.getByRole("status", { hidden: true }).classList).toContain(
+      "animate-directory-loading",
+    );
     resolve(Response.json({ entries: [] }));
     expect(await screen.findByText("/子 #")).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
     expect(new URLSearchParams(router.state.location.search).get("path")).toBe("子 #");
     await user.click(screen.getByRole("link", { name: "親ディレクトリへ戻る" }));
     await waitFor(() => expect(router.state.location.search).toBe(""));
