@@ -77,6 +77,7 @@ it.each(["gif", "png", "jpeg", "webp"] as const)("opens and closes a %s image", 
       files={[{ kind: "file", name: `画像.${format}`, path: `資料/画像.${format}`, format }]}
     />,
   );
+  expect(screen.getByRole("button", { name: `画像.${format}` }).textContent).toBe("");
   fireEvent.click(screen.getByRole("button", { name: `画像.${format}` }));
   const dialog = screen.getByRole("dialog", { name: `画像.${format}` });
   expect(dialog.querySelector("img")?.getAttribute("src")).toBe(
