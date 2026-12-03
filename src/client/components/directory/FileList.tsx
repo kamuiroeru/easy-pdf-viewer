@@ -2,12 +2,15 @@ import { FileImage, FileVideo } from "lucide-react";
 import { useState } from "react";
 import { FILE_FORMAT, type DirectoryEntry } from "@s/directory";
 import { MediaViewer } from "./MediaViewer";
+import { useLazyPreviews } from "./useLazyPreviews";
 
 function FileCard(props: {
   entry: Extract<DirectoryEntry, { kind: "file" }>;
   onOpen: (entry: Extract<DirectoryEntry, { kind: "file" }>) => void;
+  loadPreview: boolean;
+  imageLoading: "lazy" | undefined;
 }) {
-  const { entry, onOpen } = props;
+  const { entry, onOpen, loadPreview, imageLoading } = props;
   const [imageFailed, setImageFailed] = useState(false);
   const fileUrl = `/api/files?path=${encodeURIComponent(entry.path)}`;
   const imageUrl =
@@ -41,13 +44,14 @@ function FileCard(props: {
       <span
         className="relative flex min-h-20 w-16 shrink-0 items-center justify-center self-stretch overflow-hidden rounded-l-lg bg-[#14271c] text-[#9eafa3]"
         aria-hidden="true"
+        data-preview-path={preview && !loadPreview ? entry.path : undefined}
       >
-        {preview ? (
+        {preview && loadPreview ? (
           <img
             className="absolute inset-0 h-full w-full object-contain"
             src={imageUrl}
             alt=""
-            loading="lazy"
+            loading={imageLoading}
             onError={() => setImageFailed(true)}
           />
         ) : entry.format === FILE_FORMAT.WEBM ? (
@@ -84,6 +88,7 @@ function FileCard(props: {
 
 export function FileList(props: { files: DirectoryEntry[] }) {
   const { files } = props;
+  const { listRef, shouldLoadPreview, imageLoading } = useLazyPreviews(files);
   const [selected, setSelected] = useState<Extract<DirectoryEntry, { kind: "file" }> | null>(null);
   const media = files.filter((entry) => entry.kind === "file" && entry.format !== FILE_FORMAT.PDF);
   const selectedIndex = media.findIndex((entry) => entry.path === selected?.path);
@@ -98,12 +103,20 @@ export function FileList(props: { files: DirectoryEntry[] }) {
           {files.length}
         </span>
       </h2>
-      <ul className="grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-1.5 p-0">
+      <ul
+        ref={listRef}
+        className="grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-1.5 p-0"
+      >
         {files.map(
           (entry) =>
             entry.kind === "file" && (
               <li className="min-w-0" key={entry.path}>
-                <FileCard entry={entry} onOpen={setSelected} />
+                <FileCard
+                  entry={entry}
+                  onOpen={setSelected}
+                  loadPreview={shouldLoadPreview(entry.path)}
+                  imageLoading={imageLoading}
+                />
               </li>
             ),
         )}
