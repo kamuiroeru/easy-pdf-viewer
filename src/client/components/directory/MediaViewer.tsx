@@ -1,6 +1,9 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { FILE_FORMAT, type DirectoryEntry } from "@s/directory";
+
+const navigationButtonClassName =
+  "grid size-9 place-items-center rounded-md hover:enabled:bg-white/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#c3f5a0] active:enabled:scale-97 disabled:opacity-40 pointer-coarse:size-11";
 
 export function MediaViewer(props: {
   entry: Extract<DirectoryEntry, { kind: "file" }>;
@@ -23,33 +26,28 @@ export function MediaViewer(props: {
       ref={dialog}
       onClose={onClose}
       aria-label={entry.name}
-      className="m-auto max-h-[100dvh] max-w-full rounded-xl bg-[#101713] p-4 text-[#edf3ef] backdrop:bg-black/80"
+      className="m-auto h-[calc(100dvh-1rem)] max-h-none w-[calc(100%-1rem)] max-w-none grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-xl bg-[#101713] text-[#edf3ef] backdrop:bg-black/80 open:grid"
     >
-      <div className="mb-4 flex items-center justify-between gap-4">
-        <h2 className="min-w-0 [overflow-wrap:anywhere]">{entry.name}</h2>
+      <div className="flex items-center justify-between gap-2 py-0.5 pr-1 pl-3">
+        <h2 className="truncate text-xs" title={entry.name}>
+          {entry.name}
+        </h2>
         <button
-          className="shrink-0 rounded-lg bg-[#294735] px-4 py-2"
+          aria-label="閉じる"
           onClick={() => dialog.current?.close()}
+          className="grid size-8 shrink-0 place-items-center rounded-md hover:bg-white/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#c3f5a0] active:scale-97 pointer-coarse:size-11"
         >
-          閉じる
+          <X aria-hidden="true" size={16} />
         </button>
       </div>
-      <div className="flex items-center gap-2">
-        <button
-          aria-label="前のメディア"
-          disabled={!onPrevious}
-          onClick={onPrevious}
-          className="shrink-0 rounded-lg bg-[#294735] p-2 disabled:opacity-30"
-        >
-          <ChevronLeft aria-hidden="true" />
-        </button>
-        <div className="min-w-0">
+      <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto]">
+        <div className="col-start-1 row-start-1 min-h-0">
           {images.map((image) => {
             const isCurrent = image.path === entry.path;
             return (
               <img
                 key={image.path}
-                className="max-h-[80dvh] max-w-full object-contain"
+                className="size-full object-contain"
                 src={`/api/files?path=${encodeURIComponent(image.path)}`}
                 alt={isCurrent ? image.name : ""}
                 hidden={!isCurrent}
@@ -61,21 +59,33 @@ export function MediaViewer(props: {
           {isVideo && (
             <video
               key={entry.path}
-              className="max-h-[80dvh] max-w-full"
+              className="size-full object-contain"
               src={`/api/files?path=${encodeURIComponent(entry.path)}`}
               controls
               preload="metadata"
             />
           )}
         </div>
-        <button
-          aria-label="次のメディア"
-          disabled={!onNext}
-          onClick={onNext}
-          className="shrink-0 rounded-lg bg-[#294735] p-2 disabled:opacity-30"
+        <div
+          className={`z-10 col-start-1 m-2 flex w-fit self-end rounded-lg bg-black/65 p-0.5 ring-1 ring-white/15 ${isVideo ? "row-start-2" : "row-start-1"}`}
         >
-          <ChevronRight aria-hidden="true" />
-        </button>
+          <button
+            aria-label="前のメディア"
+            disabled={!onPrevious}
+            onClick={onPrevious}
+            className={navigationButtonClassName}
+          >
+            <ChevronLeft aria-hidden="true" size={18} />
+          </button>
+          <button
+            aria-label="次のメディア"
+            disabled={!onNext}
+            onClick={onNext}
+            className={navigationButtonClassName}
+          >
+            <ChevronRight aria-hidden="true" size={18} />
+          </button>
+        </div>
       </div>
     </dialog>
   );
