@@ -21,6 +21,6 @@
 - `vp check`: フォーマット、lint、型チェックを実行
 - `vp run typecheck`: 型チェックを実行
 
-テストプロジェクトの名前、実行環境、対象ファイルのパターンは [`vite.config.ts`](../vite.config.ts) の `test.projects` を参照してください。jsdom では実ブラウザーのレイアウトや描画は検証できません。
+テストプロジェクトの名前、実行環境、対象ファイルのパターンは [`vite.config.ts`](../vite.config.ts) の `test.projects` を参照してください。
 
 構成と設計方針は [アーキテクチャ](architecture.md) を参照してください。
