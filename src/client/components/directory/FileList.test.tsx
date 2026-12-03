@@ -1,6 +1,48 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, expect, it } from "vite-plus/test";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { FileList } from "./FileList";
+
+afterEach(() => vi.unstubAllGlobals());
+
+it("requests each preview only after it enters the viewport", () => {
+  const observe = vi.fn<(target: Element) => void>();
+  const unobserve = vi.fn<(target: Element) => void>();
+  type Entry = Pick<IntersectionObserverEntry, "target" | "isIntersecting" | "intersectionRatio">;
+  let notify: (entry: Entry) => void;
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      observe = observe;
+      unobserve = unobserve;
+      disconnect = vi.fn();
+
+      constructor(callback: (entries: Entry[]) => void) {
+        notify = (entry) => callback([entry]);
+      }
+    },
+  );
+
+  const { container } = render(
+    <FileList
+      files={[
+        { kind: "file", name: "book.pdf", path: "book.pdf", format: "pdf" },
+        { kind: "file", name: "photo.png", path: "photo.png", format: "png" },
+      ]}
+    />,
+  );
+  const [thumbnail, photo] = observe.mock.calls.map(([target]) => target);
+  if (!thumbnail || !photo) throw new Error("preview frames were not observed");
+
+  expect(container.querySelectorAll("img")).toHaveLength(0);
+  act(() => notify({ target: thumbnail, isIntersecting: true, intersectionRatio: 0.5 }));
+  expect(thumbnail.querySelector("img")?.getAttribute("src")).toBe("/api/thumbnails?path=book.pdf");
+  expect(unobserve).toHaveBeenCalledWith(thumbnail);
+  expect(photo.querySelector("img")).toBeNull();
+
+  act(() => notify({ target: photo, isIntersecting: true, intersectionRatio: 0.5 }));
+  expect(photo.querySelector("img")?.getAttribute("src")).toBe("/api/files?path=photo.png");
+  expect(thumbnail.querySelector("img")).toBeTruthy();
+});
 
 it("shows the file count and names", () => {
   render(
