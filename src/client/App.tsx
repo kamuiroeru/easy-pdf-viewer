@@ -1,5 +1,5 @@
 import { useDeferredValue, useState } from "react";
-import { Link, useLoaderData, useNavigation } from "react-router";
+import { Link, ScrollRestoration, useLoaderData, useNavigation } from "react-router";
 import type { directoryLoader } from "./router";
 import { DirectoryHeader } from "@fe/components/directory/DirectoryHeader";
 import { DirectoryResults } from "@fe/components/directory/DirectoryResults";
@@ -25,7 +25,14 @@ export function DirectoryError() {
 
 export default function App() {
   const data = useLoaderData<typeof directoryLoader>();
-  return <Directory key={data.path} {...data} />;
+  return (
+    <>
+      <ScrollRestoration
+        getKey={(location) => `directory:${new URLSearchParams(location.search).get("path") ?? ""}`}
+      />
+      <Directory key={data.path} {...data} />
+    </>
+  );
 }
 
 function Directory(props: Awaited<ReturnType<typeof directoryLoader>>) {

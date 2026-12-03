@@ -14,6 +14,7 @@ function renderDirectory(url = "/"): ReturnType<typeof createMemoryRouter> {
 describe("directory routes", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ entries: [] })));
+    vi.stubGlobal("scrollTo", vi.fn());
   });
 
   afterEach(() => vi.unstubAllGlobals());
