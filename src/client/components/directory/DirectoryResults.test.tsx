@@ -46,7 +46,13 @@ describe("DirectoryResults", () => {
     expect(screen.getByRole("region", { name: "Files 1" }).textContent).toContain("Handbook.pdf");
     expect(screen.queryByText("写真/")).toBeNull();
     expect(screen.queryByText("日本語.pdf")).toBeNull();
+    rerender(results("写真"));
+    expect(screen.getByRole("region", { name: "Directories 1" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: /^Files/ })).toBeNull();
+    expect(screen.queryByRole("heading", { name: /^Files/ })).toBeNull();
     rerender(results("日本語"));
+    expect(screen.queryByRole("region", { name: /^Directories/ })).toBeNull();
+    expect(screen.queryByRole("heading", { name: /^Directories/ })).toBeNull();
     expect(screen.getByRole("region", { name: "Files 1" }).textContent).toContain("日本語.pdf");
     rerender(results(""));
     expect(screen.getByRole("region", { name: "Directories 2" })).toBeTruthy();
@@ -60,7 +66,8 @@ describe("DirectoryResults", () => {
       ]),
     );
     expect(screen.queryByText("Other.pdf")).toBeNull();
-    expect(screen.getByText("一致するファイルはありません。")).toBeTruthy();
+    expect(screen.queryAllByRole("region")).toHaveLength(0);
+    expect(screen.getByText("検索条件に一致する項目はありません。")).toBeTruthy();
   });
 
   it.each([

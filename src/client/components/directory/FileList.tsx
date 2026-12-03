@@ -61,8 +61,8 @@ function FileCard(props: {
   );
 }
 
-export function FileList(props: { files: DirectoryEntry[]; hasQuery: boolean }) {
-  const { files, hasQuery } = props;
+export function FileList(props: { files: DirectoryEntry[] }) {
+  const { files } = props;
   const [selected, setSelected] = useState<Extract<DirectoryEntry, { kind: "file" }> | null>(null);
   const media = files.filter((entry) => entry.kind === "file" && entry.format !== FILE_FORMAT.PDF);
   const selectedIndex = media.findIndex((entry) => entry.path === selected?.path);
@@ -77,22 +77,16 @@ export function FileList(props: { files: DirectoryEntry[]; hasQuery: boolean }) 
           {files.length}
         </span>
       </h2>
-      {files.length === 0 ? (
-        <p className="text-[#9eafa3]">
-          {hasQuery ? "一致するファイルはありません。" : "ファイルはありません。"}
-        </p>
-      ) : (
-        <ul className="grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-1.5 p-0">
-          {files.map(
-            (entry) =>
-              entry.kind === "file" && (
-                <li className="min-w-0" key={entry.path}>
-                  <FileCard entry={entry} onOpen={setSelected} />
-                </li>
-              ),
-          )}
-        </ul>
-      )}
+      <ul className="grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-1.5 p-0">
+        {files.map(
+          (entry) =>
+            entry.kind === "file" && (
+              <li className="min-w-0" key={entry.path}>
+                <FileCard entry={entry} onOpen={setSelected} />
+              </li>
+            ),
+        )}
+      </ul>
       {selected && (
         <MediaViewer
           entry={selected}

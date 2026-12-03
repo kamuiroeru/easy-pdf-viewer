@@ -4,20 +4,9 @@ import { FileList } from "./FileList";
 
 it("shows the file count and names", () => {
   render(
-    <FileList
-      files={[{ kind: "file", name: "日本語.pdf", path: "日本語.pdf", format: "pdf" }]}
-      hasQuery={false}
-    />,
+    <FileList files={[{ kind: "file", name: "日本語.pdf", path: "日本語.pdf", format: "pdf" }]} />,
   );
   expect(screen.getByRole("region", { name: "Files 1" }).textContent).toContain("日本語.pdf");
-});
-
-it.each([false, true])("shows the appropriate empty message with hasQuery=%s", (hasQuery) => {
-  render(<FileList files={[]} hasQuery={hasQuery} />);
-  expect(screen.getByRole("region", { name: "Files 0" })).toBeTruthy();
-  expect(
-    screen.getByText(hasQuery ? "一致するファイルはありません。" : "ファイルはありません。"),
-  ).toBeTruthy();
 });
 
 it("links PDFs to the file API and loads their thumbnails", () => {
@@ -26,7 +15,6 @@ it("links PDFs to the file API and loads their thumbnails", () => {
       files={[
         { kind: "file", name: "長い 日本語.PDF", path: "資料/長い 日本語.PDF", format: "pdf" },
       ]}
-      hasQuery={false}
     />,
   );
   const link = screen.getByRole("link");
@@ -45,7 +33,6 @@ it("preserves the PDF link and name when the thumbnail fails", () => {
   render(
     <FileList
       files={[{ kind: "file", name: "missing.pdf", path: "missing.pdf", format: "pdf" }]}
-      hasQuery={false}
     />,
   );
   const link = screen.getByRole("link");
@@ -64,7 +51,6 @@ it("loads images from the file API without requesting WebM videos", () => {
         { kind: "file", name: "画像.png", path: "画像.png", format: "png" },
         { kind: "file", name: "動画.webm", path: "動画.webm", format: "webm" },
       ]}
-      hasQuery={false}
     />,
   );
   const images = document.querySelectorAll("img");
@@ -89,7 +75,6 @@ it.each(["gif", "png", "jpeg"] as const)("opens and closes a %s image", (format)
   render(
     <FileList
       files={[{ kind: "file", name: `画像.${format}`, path: `資料/画像.${format}`, format }]}
-      hasQuery={false}
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: `画像.${format}` }));
@@ -104,10 +89,7 @@ it.each(["gif", "png", "jpeg"] as const)("opens and closes a %s image", (format)
 
 it("loads a video only while its viewer is open and closes on the dialog close event", () => {
   render(
-    <FileList
-      files={[{ kind: "file", name: "動画.webm", path: "動画.webm", format: "webm" }]}
-      hasQuery={false}
-    />,
+    <FileList files={[{ kind: "file", name: "動画.webm", path: "動画.webm", format: "webm" }]} />,
   );
   expect(document.querySelector("video")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "動画.webm" }));
@@ -129,7 +111,6 @@ it("navigates media in list order, skipping PDFs and stopping at both ends", () 
         { kind: "file", name: "d.webm", path: "d.webm", format: "webm" },
         { kind: "file", name: "e.gif", path: "e.gif", format: "gif" },
       ]}
-      hasQuery={false}
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "a.png" }));

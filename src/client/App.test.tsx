@@ -21,7 +21,9 @@ describe("directory routes", () => {
   it("loads the root and shows an empty directory", async () => {
     renderDirectory();
     expect(screen.getByRole("status").textContent).toContain("読み込み中");
-    expect(await screen.findByText("フォルダはありません。")).toBeTruthy();
+    expect(await screen.findByText("空フォルダです")).toBeTruthy();
+    expect(screen.queryAllByRole("region")).toHaveLength(0);
+    expect(screen.queryAllByRole("heading", { name: /^(Directories|Files)/ })).toHaveLength(0);
     expect(screen.queryByRole("link", { name: "親ディレクトリへ戻る" })).toBeNull();
     expect(fetch).toHaveBeenCalledWith(
       "/api/directories?path=",
@@ -60,9 +62,14 @@ describe("directory routes", () => {
       }),
     );
     await user.click(child);
-    expect(screen.getByRole("status").textContent).toContain("読み込み中");
+    expect(screen.getByRole("main").getAttribute("aria-busy")).toBe("true");
+    expect(screen.getByRole("link", { name: "子 #/" })).toBeTruthy();
+    expect(screen.getByRole("status", { hidden: true }).classList).toContain(
+      "animate-directory-loading",
+    );
     resolve(Response.json({ entries: [] }));
     expect(await screen.findByText("/子 #")).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
     expect(new URLSearchParams(router.state.location.search).get("path")).toBe("子 #");
     await user.click(screen.getByRole("link", { name: "親ディレクトリへ戻る" }));
     await waitFor(() => expect(router.state.location.search).toBe(""));

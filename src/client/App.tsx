@@ -5,8 +5,13 @@ import { DirectoryHeader } from "@fe/components/directory/DirectoryHeader";
 import { DirectoryResults } from "@fe/components/directory/DirectoryResults";
 import { ParentDirectoryLink } from "@fe/components/directory/ParentDirectoryLink";
 
-export function DirectoryLoading() {
-  return <p role="status">ディレクトリを読み込み中…</p>;
+export function DirectoryLoading(props: { delayed?: boolean }) {
+  const { delayed } = props;
+  return (
+    <p className={delayed ? "animate-directory-loading" : undefined} role="status">
+      ディレクトリを読み込み中…
+    </p>
+  );
 }
 
 export function DirectoryError() {
@@ -35,7 +40,7 @@ function Directory(props: Awaited<ReturnType<typeof directoryLoader>>) {
       aria-busy={navigation.state !== "idle"}
     >
       <DirectoryHeader path={path} query={query} onQueryChange={setQuery} />
-      {navigation.state !== "idle" && <DirectoryLoading />}
+      {navigation.state !== "idle" && <DirectoryLoading key={navigation.location.key} delayed />}
       <div className={path ? "mb-20" : undefined} aria-busy={query !== deferredQuery}>
         <DirectoryResults entries={entries} query={deferredQuery} />
       </div>
