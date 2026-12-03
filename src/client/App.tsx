@@ -3,7 +3,6 @@ import { Link, useLoaderData, useNavigation } from "react-router";
 import type { directoryLoader } from "./router";
 import { DirectoryHeader } from "@fe/components/directory/DirectoryHeader";
 import { DirectoryResults } from "@fe/components/directory/DirectoryResults";
-import { ParentDirectoryLink } from "@fe/components/directory/ParentDirectoryLink";
 
 export function DirectoryLoading() {
   return <p role="status">ディレクトリを読み込み中…</p>;
@@ -31,16 +30,14 @@ function Directory(props: Awaited<ReturnType<typeof directoryLoader>>) {
 
   return (
     <main
-      className="mx-auto max-w-[1120px] px-6 pt-10 pb-[calc(112px+env(safe-area-inset-bottom,0px))] max-[560px]:px-4 max-[560px]:pt-6"
+      className="px-2 pt-2 pb-[calc(8px+env(safe-area-inset-bottom,0px))] sm:px-3"
       aria-busy={navigation.state !== "idle"}
     >
       <DirectoryHeader path={path} query={query} onQueryChange={setQuery} />
       {navigation.state !== "idle" && <DirectoryLoading />}
-      {entries.length === 0 && <p>このディレクトリは空です。</p>}
       <div aria-busy={query !== deferredQuery}>
         <DirectoryResults entries={entries} query={deferredQuery} />
       </div>
-      {path && <ParentDirectoryLink path={path} />}
     </main>
   );
 }

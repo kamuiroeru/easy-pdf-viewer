@@ -14,17 +14,16 @@ function FileCard(props: {
     entry.format === FILE_FORMAT.PDF
       ? `/api/thumbnails?path=${encodeURIComponent(entry.path)}`
       : fileUrl;
-  const title = entry.name.replace(/\.[^.]+$/, "") || entry.name;
   const preview = entry.format !== FILE_FORMAT.WEBM && !imageFailed;
   const content = (
     <>
       <span
-        className="flex h-24 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#14271c] text-[#9eafa3]"
+        className="relative flex min-h-20 w-16 shrink-0 items-center justify-center self-stretch overflow-hidden rounded-l-lg bg-[#14271c] text-[#9eafa3]"
         aria-hidden="true"
       >
         {preview ? (
           <img
-            className="h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover"
             src={imageUrl}
             alt=""
             loading="lazy"
@@ -36,16 +35,15 @@ function FileCard(props: {
           <FileImage />
         )}
       </span>
-      <span className="min-w-0 [overflow-wrap:anywhere]">
-        <span className="block font-semibold">{title}</span>
-        <span className="mt-1 block text-sm text-[#9eafa3]">{entry.name}</span>
+      <span className="min-w-0 py-2 text-xs leading-normal font-semibold [overflow-wrap:anywhere]">
+        {entry.name}
       </span>
     </>
   );
 
   return entry.format === FILE_FORMAT.PDF ? (
     <a
-      className="flex h-full items-center gap-4 rounded-xl bg-[#20382a] p-4 hover:bg-[#294735]"
+      className="flex h-full items-center gap-2 rounded-lg bg-[#20382a] pr-2 hover:bg-[#294735]"
       href={fileUrl}
       target="_blank"
       rel="noopener noreferrer"
@@ -54,7 +52,7 @@ function FileCard(props: {
     </a>
   ) : (
     <button
-      className="flex h-full w-full items-center gap-4 rounded-xl bg-[#20382a] p-4 text-left hover:bg-[#294735] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[#c3f5a0]"
+      className="flex h-full w-full items-center gap-2 rounded-lg bg-[#20382a] pr-2 text-left hover:bg-[#294735] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[#c3f5a0]"
       aria-label={entry.name}
       onClick={() => onOpen(entry)}
     >
@@ -72,10 +70,10 @@ export function FileList(props: { files: DirectoryEntry[]; hasQuery: boolean }) 
   const next = selectedIndex >= 0 ? media[selectedIndex + 1] : undefined;
 
   return (
-    <section className="mt-8" aria-labelledby="files-heading">
-      <h2 className="mb-4 text-lg leading-normal font-semibold" id="files-heading">
+    <section className="mt-3" aria-labelledby="files-heading">
+      <h2 className="mb-1 text-sm leading-normal font-semibold" id="files-heading">
         Files{" "}
-        <span className="ml-2 text-sm leading-normal font-normal text-[#9eafa3]">
+        <span className="ml-1 text-xs leading-normal font-normal text-[#9eafa3]">
           {files.length}
         </span>
       </h2>
@@ -84,7 +82,7 @@ export function FileList(props: { files: DirectoryEntry[]; hasQuery: boolean }) 
           {hasQuery ? "一致するファイルはありません。" : "ファイルはありません。"}
         </p>
       ) : (
-        <ul className="grid list-none grid-cols-2 gap-2 p-0 max-[560px]:grid-cols-1">
+        <ul className="grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-1.5 p-0">
           {files.map(
             (entry) =>
               entry.kind === "file" && (
