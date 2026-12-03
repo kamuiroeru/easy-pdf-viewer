@@ -21,7 +21,7 @@ describe("directory routes", () => {
   it("loads the root and shows an empty directory", async () => {
     renderDirectory();
     expect(screen.getByRole("status").textContent).toContain("読み込み中");
-    expect(await screen.findByText("このディレクトリは空です。")).toBeTruthy();
+    expect(await screen.findByText("フォルダはありません。")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "親ディレクトリへ戻る" })).toBeNull();
     expect(fetch).toHaveBeenCalledWith(
       "/api/directories?path=",
@@ -43,7 +43,7 @@ describe("directory routes", () => {
         "path",
       ),
     ).toBe(path);
-    expect(screen.getByText(`現在のディレクトリ: /${path}`)).toBeTruthy();
+    expect(screen.getByText(`/${path}`)).toBeTruthy();
   });
 
   it("navigates to children, shows pending state, and returns to the root", async () => {
@@ -62,11 +62,11 @@ describe("directory routes", () => {
     await user.click(child);
     expect(screen.getByRole("status").textContent).toContain("読み込み中");
     resolve(Response.json({ entries: [] }));
-    expect(await screen.findByText("現在のディレクトリ: /子 #")).toBeTruthy();
+    expect(await screen.findByText("/子 #")).toBeTruthy();
     expect(new URLSearchParams(router.state.location.search).get("path")).toBe("子 #");
     await user.click(screen.getByRole("link", { name: "親ディレクトリへ戻る" }));
     await waitFor(() => expect(router.state.location.search).toBe(""));
-    expect(await screen.findByText("現在のディレクトリ: /")).toBeTruthy();
+    expect(await screen.findByText("/")).toBeTruthy();
   });
 
   it("navigates to a parent and back through history", async () => {
@@ -81,7 +81,7 @@ describe("directory routes", () => {
       }),
     );
     const router = renderDirectory(`/?${new URLSearchParams({ path })}`);
-    await screen.findByText(`現在のディレクトリ: /${path}`);
+    await screen.findByText(`/${path}`);
     await user.click(screen.getByRole("link", { name: "親ディレクトリへ戻る" }));
     await waitFor(() =>
       expect(new URLSearchParams(router.state.location.search).get("path")).toBe("日本語 空白"),
@@ -90,7 +90,7 @@ describe("directory routes", () => {
     await waitFor(() =>
       expect(new URLSearchParams(router.state.location.search).get("path")).toBe(path),
     );
-    expect(await screen.findByText(`現在のディレクトリ: /${path}`)).toBeTruthy();
+    expect(await screen.findByText(`/${path}`)).toBeTruthy();
   });
 
   it("clears the search on child, parent, and history navigation and matches names only", async () => {

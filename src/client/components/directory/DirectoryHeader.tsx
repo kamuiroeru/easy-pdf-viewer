@@ -1,27 +1,36 @@
+import { useEffect, useState } from "react";
+
 export function DirectoryHeader(props: {
   path: string;
   query: string;
   onQueryChange: (query: string) => void;
 }) {
   const { path, query, onQueryChange } = props;
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const updateScrollState = (): void => setIsScrolled(window.scrollY > 0);
+    updateScrollState();
+    window.addEventListener("scroll", updateScrollState, { passive: true });
+    return () => window.removeEventListener("scroll", updateScrollState);
+  }, []);
 
   return (
-    <header className="border-b border-[#2a3930] pb-7">
-      <h1 className="mb-3 text-sm leading-normal font-medium text-[#a6b8ac]">Easy PDF Viewer</h1>
-      <p className="text-2xl leading-normal font-semibold [overflow-wrap:anywhere] max-[560px]:text-xl">
-        現在のディレクトリ: /{path}
-      </p>
-      <label className="mt-5 block text-sm text-[#a6b8ac]" htmlFor="directory-search">
-        フォルダ名・ファイル名を検索
-      </label>
+    <>
+      <header
+        className="sticky top-0 z-10 -mx-2 bg-[#101713] px-2 py-1 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-2 after:bg-linear-to-b after:from-black/55 after:to-transparent data-[scrolled=false]:after:hidden sm:-mx-3 sm:px-3"
+        data-scrolled={isScrolled}
+      >
+        <h1 className="text-xs leading-normal font-semibold [overflow-wrap:anywhere]">/{path}</h1>
+      </header>
       <input
-        className="mt-2 w-full rounded-lg border border-[#52685a] bg-[#20382a] px-3 py-2 text-base text-[#e4eee7] outline-offset-4 focus-visible:outline-2 focus-visible:outline-[#a5cf86]"
-        id="directory-search"
+        className="block w-full min-w-0 rounded-md border border-[#52685a] bg-[#20382a] px-2 py-1 text-base text-[#e4eee7] focus-visible:outline-2 focus-visible:outline-[#a5cf86]"
+        aria-label="フォルダ名・ファイル名を検索"
         type="search"
-        placeholder="現在のディレクトリ内を検索"
+        placeholder="検索"
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
       />
-    </header>
+    </>
   );
 }
