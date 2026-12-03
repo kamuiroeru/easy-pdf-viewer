@@ -1,10 +1,17 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
+import { defineConfig, lazyPlugins } from "vite-plus";
 import { networkEnvSchema } from "./src/shared/networkEnv.ts";
+
+const envFile = new URL("./.env", import.meta.url);
+const fileEnv = existsSync(envFile) ? parseEnv(readFileSync(envFile, "utf8")) : {};
+const env = networkEnvSchema.parse({ ...fileEnv, ...process.env });
+const devProxy = {
+  "^/api(?:/|\\?|$)": `http://127.0.0.1:${env.EPV_DEV_API_PORT ?? 3000}`,
+} as const;
 
 const testEnv = parseEnv(readFileSync(new URL("./.env.test", import.meta.url), "utf8"));
 
@@ -17,79 +24,73 @@ const resolve = {
 };
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
-  const env = networkEnvSchema.parse(loadEnv(mode, process.cwd(), "EPV_"));
-  const devProxy = {
-    "^/api(?:/|\\?|$)": `http://127.0.0.1:${env.EPV_DEV_API_PORT ?? 3000}`,
-  } as const;
-
-  return {
-    root: "src/client",
-    resolve,
-    server: {
-      host: env.EPV_HOST ?? "127.0.0.1",
-      port: env.EPV_PORT ?? 5173,
-      proxy: devProxy,
-    },
-    preview: {
-      proxy: devProxy,
-    },
-    test: {
-      root: fileURLToPath(new URL(".", import.meta.url)),
-      projects: [
-        {
-          resolve,
-          test: {
-            name: "unit",
-            env: testEnv,
-            environment: "node",
-            include: ["src/**/*.test.ts", "tests/**/*.test.ts"],
-          },
+export default defineConfig({
+  root: "src/client",
+  resolve,
+  server: {
+    host: env.EPV_HOST ?? "127.0.0.1",
+    port: env.EPV_PORT ?? 5173,
+    strictPort: env.EPV_PORT !== undefined,
+    proxy: devProxy,
+  },
+  preview: {
+    proxy: devProxy,
+  },
+  test: {
+    root: fileURLToPath(new URL(".", import.meta.url)),
+    projects: [
+      {
+        resolve,
+        test: {
+          name: "unit",
+          env: testEnv,
+          environment: "node",
+          include: ["src/**/*.test.ts", "tests/**/*.test.ts"],
         },
-        {
-          resolve,
-          test: {
-            name: "component",
-            env: testEnv,
-            environment: "jsdom",
-            include: ["src/**/*.test.tsx"],
-            setupFiles: ["./tests/setup-component.ts"],
-          },
+      },
+      {
+        resolve,
+        test: {
+          name: "component",
+          env: testEnv,
+          environment: "jsdom",
+          include: ["src/**/*.test.tsx"],
+          setupFiles: ["./tests/setup-component.ts"],
         },
-      ],
-    },
-    build: {
-      outDir: "../../dist/client",
-      emptyOutDir: true,
-    },
-    fmt: {
-      sortTailwindcss: {
-        stylesheet: "./src/client/index.css",
       },
+    ],
+  },
+  build: {
+    outDir: "../../dist/client",
+    emptyOutDir: true,
+  },
+  fmt: {
+    sortTailwindcss: {
+      stylesheet: "./src/client/index.css",
     },
-    lint: {
-      plugins: ["react", "typescript", "oxc"],
-      rules: {
-        "react/rules-of-hooks": "error",
-        "react/only-export-components": [
-          "warn",
-          {
-            allowConstantExport: true,
-          },
-        ],
-        "vite-plus/prefer-vite-plus-imports": "error",
-      },
-      options: {
-        typeAware: true,
-        typeCheck: true,
-      },
-      jsPlugins: [
+  },
+  lint: {
+    plugins: ["react", "typescript", "oxc"],
+    rules: {
+      "react/rules-of-hooks": "error",
+      "react/only-export-components": [
+        "warn",
         {
-          name: "vite-plus",
-          specifier: "vite-plus/oxlint-plugin",
+          allowConstantExport: true,
         },
       ],
+      "vite-plus/prefer-vite-plus-imports": "error",
     },
-    plugins: lazyPlugins(() => [react(), tailwindcss()]),
-  };
+    options: {
+      typeAware: true,
+      typeCheck: true,
+    },
+    jsPlugins: [
+      {
+        name: "vite-plus",
+        specifier: "vite-plus/oxlint-plugin",
+      },
+    ],
+  },
+  plugins: lazyPlugins(() => [react(), tailwindcss()]),
 });
