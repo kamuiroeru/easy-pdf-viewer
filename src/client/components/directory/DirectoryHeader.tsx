@@ -18,10 +18,10 @@ export function DirectoryHeader(props: {
   return (
     <>
       <header
-        className="sticky top-0 z-10 -mx-2 bg-[#101713] px-2 pt-2 pb-1.5 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-2 after:bg-linear-to-b after:from-black/55 after:to-transparent data-[scrolled=false]:after:hidden sm:-mx-3 sm:px-3"
+        className="sticky top-0 z-10 -mx-2 bg-[#101713] px-2 py-1 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-2 after:bg-linear-to-b after:from-black/55 after:to-transparent data-[scrolled=false]:after:hidden sm:-mx-3 sm:px-3"
         data-scrolled={isScrolled}
       >
-        <h1 className="text-sm font-medium [overflow-wrap:anywhere]">/{path}</h1>
+        <h1 className="text-xs leading-normal font-semibold [overflow-wrap:anywhere]">/{path}</h1>
       </header>
       <input
         className="block w-full min-w-0 rounded-md border border-[#52685a] bg-[#20382a] px-2 py-1 text-base text-[#e4eee7] focus-visible:outline-2 focus-visible:outline-[#a5cf86]"
