@@ -22,10 +22,10 @@ afterEach(async () => {
 });
 
 it("resolves content and thumbnails relative to their configured roots", async () => {
-  const originalContentRoot = env.CONTENT_ROOT;
-  const originalThumbnailRoot = env.THUMBNAIL_ROOT;
-  env.CONTENT_ROOT = root;
-  env.THUMBNAIL_ROOT = join(temporary, "content-other");
+  const originalContentRoot = env.EPV_CONTENT_ROOT;
+  const originalThumbnailRoot = env.EPV_THUMBNAIL_ROOT;
+  env.EPV_CONTENT_ROOT = root;
+  env.EPV_THUMBNAIL_ROOT = join(temporary, "content-other");
   try {
     await expect(publicPaths.content("日本語 フォルダ/資料 1.pdf")).resolves.toBe(
       await realpath(join(root, "日本語 フォルダ", "資料 1.pdf")),
@@ -34,8 +34,8 @@ it("resolves content and thumbnails relative to their configured roots", async (
       await realpath(join(temporary, "content-other", "secret.pdf")),
     );
   } finally {
-    env.CONTENT_ROOT = originalContentRoot;
-    env.THUMBNAIL_ROOT = originalThumbnailRoot;
+    env.EPV_CONTENT_ROOT = originalContentRoot;
+    env.EPV_THUMBNAIL_ROOT = originalThumbnailRoot;
   }
 });
 
@@ -45,18 +45,18 @@ describe("validatePublicRoots", () => {
     await mkdir(empty);
     await expect(
       validatePublicRoots({
-        CONTENT_ROOT: join(root, "日本語 フォルダ"),
-        THUMBNAIL_ROOT: empty,
+        EPV_CONTENT_ROOT: join(root, "日本語 フォルダ"),
+        EPV_THUMBNAIL_ROOT: empty,
       }),
     ).resolves.toBeUndefined();
     await expect(
-      validatePublicRoots({ CONTENT_ROOT: root, THUMBNAIL_ROOT: root }),
+      validatePublicRoots({ EPV_CONTENT_ROOT: root, EPV_THUMBNAIL_ROOT: root }),
     ).resolves.toBeUndefined();
-    const settings = { APP_ENV: "dev", CONTENT_ROOT: root, THUMBNAIL_ROOT: empty };
+    const settings = { EPV_APP_ENV: "dev", EPV_CONTENT_ROOT: root, EPV_THUMBNAIL_ROOT: empty };
     await expect(validatePublicRoots(settings)).resolves.toBeUndefined();
   });
 
-  it.each(["CONTENT_ROOT", "THUMBNAIL_ROOT"] as const)(
+  it.each(["EPV_CONTENT_ROOT", "EPV_THUMBNAIL_ROOT"] as const)(
     "reports the setting and reason for an invalid %s",
     async (name) => {
       for (const path of [
@@ -64,7 +64,7 @@ describe("validatePublicRoots", () => {
         join(root, "日本語 フォルダ", "資料 1.pdf"),
       ]) {
         await expect(
-          validatePublicRoots({ CONTENT_ROOT: root, THUMBNAIL_ROOT: root, [name]: path }),
+          validatePublicRoots({ EPV_CONTENT_ROOT: root, EPV_THUMBNAIL_ROOT: root, [name]: path }),
         ).rejects.toMatchObject({
           message: expect.stringContaining(name),
           cause: expect.objectContaining({ code: expect.stringMatching(/ENOENT|ENOTDIR/) }),
@@ -77,9 +77,9 @@ describe("validatePublicRoots", () => {
     await chmod(root, 0o000);
     try {
       await expect(
-        validatePublicRoots({ CONTENT_ROOT: root, THUMBNAIL_ROOT: root }),
+        validatePublicRoots({ EPV_CONTENT_ROOT: root, EPV_THUMBNAIL_ROOT: root }),
       ).rejects.toMatchObject({
-        message: expect.stringContaining("CONTENT_ROOT"),
+        message: expect.stringContaining("EPV_CONTENT_ROOT"),
         cause: expect.objectContaining({ code: "EACCES" }),
       });
     } finally {

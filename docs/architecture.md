@@ -69,7 +69,7 @@ loader は URL の `path` を読み取り、Hono RPC で一覧 API を呼ぶ。�
 
 ## ディレクトリ一覧と絞り込み
 
-`src/server/services/directoryListing.ts` の `listDirectory(path, root)` が、公開ルートからの相対パスを受け取り、既存の `resolvePublicPath` で検証してから直下の項目を読み取る。`path` の既定値は空文字列、`root` の既定値は `CONTENT_ROOT` とする。`listDirectoryResult` は想定内の読み取りエラーを失敗の値に変換し、想定外のエラーは呼び出し元へ伝える。
+`src/server/services/directoryListing.ts` の `listDirectory(path, root)` が、公開ルートからの相対パスを受け取り、既存の `resolvePublicPath` で検証してから直下の項目を読み取る。`path` の既定値は空文字列、`root` の既定値は `EPV_CONTENT_ROOT` とする。`listDirectoryResult` は想定内の読み取りエラーを失敗の値に変換し、想定外のエラーは呼び出し元へ伝える。
 
 共有型 `DirectoryEntry` は `src/shared/directory.ts` に定義する。各項目は名前 `name`、公開ルート基準の相対パス `path`、種類 `kind` を持つ。パスの区切りには `/` を使い、URL エンコードは行わない。種類 `kind` は `directory` または `file` とする。`file` の場合だけ形式 `format` を必須とし、値は `pdf`・`gif`・`webm`・`png`・`jpeg` とする。`.jpg` と `.jpeg` はともに `jpeg` とする。ファイルシステム上の種類とファイル形式を分けるため、共有型は `kind` を判別子とする union で表す。リンクを含むディレクトリを指定した場合も、返すパスには指定時の相対パスを使う。
 
@@ -88,7 +88,7 @@ loader は URL の `path` を読み取り、Hono RPC で一覧 API を呼ぶ。�
 
 ## PDF サムネイルの配信
 
-`GET /api/thumbnails?path=<URL エンコードした PDF の相対パス>` は、`THUMBNAIL_ROOT` 内の対応する JPG を配信する。PDF の相対パスの末尾 `.pdf`（大文字・小文字を区別しない）を小文字 `.jpg` に置き換え、ディレクトリ構造とそれ以外の名前はそのまま使う。例: `資料/book.PDF` は `THUMBNAIL_ROOT/資料/book.jpg` に対応する。PDF 本体の存在確認は行わない。
+`GET /api/thumbnails?path=<URL エンコードした PDF の相対パス>` は、`EPV_THUMBNAIL_ROOT` 内の対応する JPG を配信する。PDF の相対パスの末尾 `.pdf`（大文字・小文字を区別しない）を小文字 `.jpg` に置き換え、ディレクトリ構造とそれ以外の名前はそのまま使う。例: `資料/book.PDF` は `EPV_THUMBNAIL_ROOT/資料/book.jpg` に対応する。PDF 本体の存在確認は行わない。
 
 一覧の `kind === "file"` かつ `format === "pdf"` の項目から、`"/api/thumbnails?path=" + encodeURIComponent(entry.path)` で URL を組み立てる。パスは一度だけ URL デコードする。
 

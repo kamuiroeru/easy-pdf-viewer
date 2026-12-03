@@ -20,7 +20,7 @@ const contentTypes = new Map([
 ]);
 
 /** GET /?path=<URL-encoded relative file path>. */
-export function createFileRoutes(root = env.CONTENT_ROOT) {
+export function createFileRoutes(root = env.EPV_CONTENT_ROOT) {
   return new Hono().onError(onError).get(
     "/",
     validator("query", (query, c) => {

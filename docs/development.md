@@ -3,8 +3,10 @@
 ## セットアップと起動
 
 1. `vp install` で依存パッケージをインストールします。
-2. `.env.example` を `.env` にコピーし、`CONTENT_ROOT` と `THUMBNAIL_ROOT` を設定します。相対パスは作業ディレクトリを基準に解決されます。既定の設定では同梱の `_dummy-assets` を使用できます。
+2. `.env.example` を `.env` にコピーし、`EPV_CONTENT_ROOT` と `EPV_THUMBNAIL_ROOT` を設定します。相対パスは作業ディレクトリを基準に解決されます。既定の設定では同梱の `_dummy-assets` を使用できます。
 3. `vp run dev` でクライアントと API を起動し、Vite が表示する URL（通常 `http://localhost:5173`）を開きます。
+
+既存の設定を引き継ぐ場合は、環境変数名を `EPV_APP_ENV`、`EPV_CONTENT_ROOT`、`EPV_THUMBNAIL_ROOT` に変更します。
 
 クライアントと API はそれぞれ `vp run dev:client`、`vp run dev:server` で個別に起動できます。
 

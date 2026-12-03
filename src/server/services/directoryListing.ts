@@ -14,7 +14,10 @@ const fileFormats = new Map<string, FileFormat>([
   [".jpeg", FILE_FORMAT.JPEG],
 ]);
 
-export async function listDirectory(path = "", root = env.CONTENT_ROOT): Promise<DirectoryEntry[]> {
+export async function listDirectory(
+  path = "",
+  root = env.EPV_CONTENT_ROOT,
+): Promise<DirectoryEntry[]> {
   const directory = await resolvePublicPath(root, path);
   const entries: DirectoryEntry[] = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -36,7 +39,7 @@ export async function listDirectory(path = "", root = env.CONTENT_ROOT): Promise
 
 export async function listDirectoryResult(
   path = "",
-  root = env.CONTENT_ROOT,
+  root = env.EPV_CONTENT_ROOT,
 ): Promise<{ ok: true; value: DirectoryEntry[] } | { ok: false; error: PathFailure }> {
   try {
     return { ok: true, value: await listDirectory(path, root) };
