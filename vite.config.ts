@@ -4,14 +4,7 @@ import { parseEnv } from "node:util";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
-
-const settings = {
-  ...loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "EPV_"),
-  ...process.env,
-};
-const devProxy = {
-  "^/api(?:/|\\?|$)": `http://127.0.0.1:${settings.EPV_DEV_API_PORT ?? 3000}`,
-} as const;
+import { networkEnvSchema } from "./src/shared/networkEnv.ts";
 
 const testEnv = parseEnv(readFileSync(new URL("./.env.test", import.meta.url), "utf8"));
 
@@ -24,72 +17,79 @@ const resolve = {
 };
 
 // https://vite.dev/config/
-export default defineConfig({
-  root: "src/client",
-  resolve,
-  server: {
-    host: settings.EPV_HOST ?? "127.0.0.1",
-    port: settings.EPV_PORT === undefined ? 5173 : Number(settings.EPV_PORT),
-    proxy: devProxy,
-  },
-  preview: {
-    proxy: devProxy,
-  },
-  test: {
-    root: fileURLToPath(new URL(".", import.meta.url)),
-    projects: [
-      {
-        resolve,
-        test: {
-          name: "unit",
-          env: testEnv,
-          environment: "node",
-          include: ["src/**/*.test.ts", "tests/**/*.test.ts"],
-        },
-      },
-      {
-        resolve,
-        test: {
-          name: "component",
-          env: testEnv,
-          environment: "jsdom",
-          include: ["src/**/*.test.tsx"],
-          setupFiles: ["./tests/setup-component.ts"],
-        },
-      },
-    ],
-  },
-  build: {
-    outDir: "../../dist/client",
-    emptyOutDir: true,
-  },
-  fmt: {
-    sortTailwindcss: {
-      stylesheet: "./src/client/index.css",
+export default defineConfig(({ mode }) => {
+  const env = networkEnvSchema.parse(loadEnv(mode, process.cwd(), "EPV_"));
+  const devProxy = {
+    "^/api(?:/|\\?|$)": `http://127.0.0.1:${env.EPV_DEV_API_PORT ?? 3000}`,
+  } as const;
+
+  return {
+    root: "src/client",
+    resolve,
+    server: {
+      host: env.EPV_HOST ?? "127.0.0.1",
+      port: env.EPV_PORT ?? 5173,
+      proxy: devProxy,
     },
-  },
-  lint: {
-    plugins: ["react", "typescript", "oxc"],
-    rules: {
-      "react/rules-of-hooks": "error",
-      "react/only-export-components": [
-        "warn",
+    preview: {
+      proxy: devProxy,
+    },
+    test: {
+      root: fileURLToPath(new URL(".", import.meta.url)),
+      projects: [
         {
-          allowConstantExport: true,
+          resolve,
+          test: {
+            name: "unit",
+            env: testEnv,
+            environment: "node",
+            include: ["src/**/*.test.ts", "tests/**/*.test.ts"],
+          },
+        },
+        {
+          resolve,
+          test: {
+            name: "component",
+            env: testEnv,
+            environment: "jsdom",
+            include: ["src/**/*.test.tsx"],
+            setupFiles: ["./tests/setup-component.ts"],
+          },
         },
       ],
-      "vite-plus/prefer-vite-plus-imports": "error",
     },
-    options: {
-      typeAware: true,
-      typeCheck: true,
+    build: {
+      outDir: "../../dist/client",
+      emptyOutDir: true,
     },
-    jsPlugins: [
-      {
-        name: "vite-plus",
-        specifier: "vite-plus/oxlint-plugin",
+    fmt: {
+      sortTailwindcss: {
+        stylesheet: "./src/client/index.css",
       },
-    ],
-  },
-  plugins: lazyPlugins(() => [react(), tailwindcss()]),
+    },
+    lint: {
+      plugins: ["react", "typescript", "oxc"],
+      rules: {
+        "react/rules-of-hooks": "error",
+        "react/only-export-components": [
+          "warn",
+          {
+            allowConstantExport: true,
+          },
+        ],
+        "vite-plus/prefer-vite-plus-imports": "error",
+      },
+      options: {
+        typeAware: true,
+        typeCheck: true,
+      },
+      jsPlugins: [
+        {
+          name: "vite-plus",
+          specifier: "vite-plus/oxlint-plugin",
+        },
+      ],
+    },
+    plugins: lazyPlugins(() => [react(), tailwindcss()]),
+  };
 });
