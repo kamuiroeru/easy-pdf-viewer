@@ -29,12 +29,9 @@ jobs:
           cache: true
       - name: Print tool versions
         run: |
-          vp_version=$(vp --version)
-          node_version=$(node --version)
-          pnpm_version=$(pnpm --version)
-          echo "vp: $vp_version"
-          echo "node: $node_version"
-          echo "pnpm: $pnpm_version"
+          echo "vp: $(vp --version)"
+          echo "node: $(node --version)"
+          echo "pnpm: $(pnpm --version)"
       - run: vp check
       - run: vp run knip
       - run: vp test
