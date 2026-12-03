@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { parseEnv } from "node:util";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, lazyPlugins } from "vite-plus";
@@ -6,6 +8,8 @@ import { defineConfig, lazyPlugins } from "vite-plus";
 const devProxy = {
   "^/api(?:/|\\?|$)": "http://127.0.0.1:3000",
 } as const;
+
+const testEnv = parseEnv(readFileSync(new URL("./.env.test", import.meta.url), "utf8"));
 
 const resolve = {
   alias: {
@@ -32,7 +36,7 @@ export default defineConfig({
         resolve,
         test: {
           name: "unit",
-          env: { EPV_CONTENT_ROOT: "./content", EPV_THUMBNAIL_ROOT: "./thumbnails" },
+          env: testEnv,
           environment: "node",
           include: ["src/**/*.test.ts", "tests/**/*.test.ts"],
         },
@@ -41,7 +45,7 @@ export default defineConfig({
         resolve,
         test: {
           name: "component",
-          env: { EPV_CONTENT_ROOT: "./content", EPV_THUMBNAIL_ROOT: "./thumbnails" },
+          env: testEnv,
           environment: "jsdom",
           include: ["src/**/*.test.tsx"],
           setupFiles: ["./tests/setup-component.ts"],
