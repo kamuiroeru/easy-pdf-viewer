@@ -128,3 +128,47 @@ it("navigates media in list order, skipping PDFs and stopping at both ends", () 
   fireEvent.click(previous);
   expect(screen.getByRole("dialog", { name: "d.webm" })).toBeTruthy();
 });
+
+it("preloads the two nearest images on each side and reuses them when navigating", () => {
+  const images = Array.from({ length: 7 }, (_, index) => {
+    const name = `${index + 1}.png`;
+    return { kind: "file", name, path: name, format: "png" } as const;
+  });
+  render(
+    <FileList
+      files={[
+        ...images.slice(0, 2),
+        { kind: "file", name: "video.webm", path: "video.webm", format: "webm" },
+        ...images.slice(2, 4),
+        { kind: "file", name: "book.pdf", path: "book.pdf", format: "pdf" },
+        ...images.slice(4),
+      ]}
+    />,
+  );
+  expect(document.querySelectorAll("img[hidden]")).toHaveLength(0);
+
+  fireEvent.click(screen.getByRole("button", { name: "4.png" }));
+  const dialog = screen.getByRole("dialog", { name: "4.png" });
+  const preloadedPaths = (): (string | null)[] =>
+    Array.from(dialog.querySelectorAll("img[hidden]"), (image) => image.getAttribute("src"));
+  expect(preloadedPaths()).toEqual([
+    "/api/files?path=3.png",
+    "/api/files?path=2.png",
+    "/api/files?path=5.png",
+    "/api/files?path=6.png",
+  ]);
+  const preloadedNext = dialog.querySelector('img[src="/api/files?path=5.png"]');
+  expect(preloadedNext?.getAttribute("loading")).toBe("eager");
+  expect(preloadedNext?.getAttribute("fetchpriority")).toBe("low");
+
+  fireEvent.click(screen.getByRole("button", { name: "次のメディア" }));
+  expect(screen.getByRole("img", { name: "5.png" })).toBe(preloadedNext);
+  expect(preloadedPaths()).toEqual([
+    "/api/files?path=4.png",
+    "/api/files?path=3.png",
+    "/api/files?path=6.png",
+    "/api/files?path=7.png",
+  ]);
+  fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
+  expect(document.querySelectorAll("img[hidden]")).toHaveLength(0);
+});

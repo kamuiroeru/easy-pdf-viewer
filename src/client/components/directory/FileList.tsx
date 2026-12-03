@@ -1,12 +1,32 @@
 import { FileImage, FileVideo } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { FILE_FORMAT, type DirectoryEntry } from "@s/directory";
 import { MediaViewer } from "./MediaViewer";
 import { useLazyPreviews } from "./useLazyPreviews";
 
+type FileEntry = Extract<DirectoryEntry, { kind: "file" }>;
+
+function getNearbyImages(media: readonly FileEntry[], selectedIndex: number): FileEntry[] {
+  if (selectedIndex < 0) return [];
+
+  const images: FileEntry[] = [];
+  for (const direction of [-1, 1]) {
+    let count = 0;
+    for (let index = selectedIndex + direction; count < 2; index += direction) {
+      const entry = media[index];
+      if (!entry) break;
+      if (entry.format !== FILE_FORMAT.WEBM) {
+        images.push(entry);
+        count++;
+      }
+    }
+  }
+  return images;
+}
+
 function FileCard(props: {
-  entry: Extract<DirectoryEntry, { kind: "file" }>;
-  onOpen: (entry: Extract<DirectoryEntry, { kind: "file" }>) => void;
+  entry: FileEntry;
+  onOpen: (entry: FileEntry) => void;
   loadPreview: boolean;
   imageLoading: "lazy" | undefined;
 }) {
@@ -89,8 +109,14 @@ function FileCard(props: {
 export function FileList(props: { files: DirectoryEntry[] }) {
   const { files } = props;
   const { listRef, shouldLoadPreview, imageLoading } = useLazyPreviews(files);
-  const [selected, setSelected] = useState<Extract<DirectoryEntry, { kind: "file" }> | null>(null);
-  const media = files.filter((entry) => entry.kind === "file" && entry.format !== FILE_FORMAT.PDF);
+  const [selected, setSelected] = useState<FileEntry | null>(null);
+  const media = useMemo(
+    () =>
+      files
+        .filter((entry) => entry.kind === "file")
+        .filter(({ format }) => format !== FILE_FORMAT.PDF),
+    [files],
+  );
   const selectedIndex = media.findIndex((entry) => entry.path === selected?.path);
   const previous = selectedIndex > 0 ? media[selectedIndex - 1] : undefined;
   const next = selectedIndex >= 0 ? media[selectedIndex + 1] : undefined;
@@ -124,9 +150,10 @@ export function FileList(props: { files: DirectoryEntry[] }) {
       {selected && (
         <MediaViewer
           entry={selected}
+          nearbyImages={getNearbyImages(media, selectedIndex)}
           onClose={() => setSelected(null)}
-          onPrevious={previous?.kind === "file" ? () => setSelected(previous) : undefined}
-          onNext={next?.kind === "file" ? () => setSelected(next) : undefined}
+          onPrevious={previous ? () => setSelected(previous) : undefined}
+          onNext={next ? () => setSelected(next) : undefined}
         />
       )}
     </section>

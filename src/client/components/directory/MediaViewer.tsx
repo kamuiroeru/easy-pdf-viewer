@@ -4,13 +4,15 @@ import { FILE_FORMAT, type DirectoryEntry } from "@s/directory";
 
 export function MediaViewer(props: {
   entry: Extract<DirectoryEntry, { kind: "file" }>;
+  nearbyImages: readonly Extract<DirectoryEntry, { kind: "file" }>[];
   onClose: () => void;
   onPrevious: (() => void) | undefined;
   onNext: (() => void) | undefined;
 }) {
-  const { entry, onClose, onPrevious, onNext } = props;
+  const { entry, nearbyImages, onClose, onPrevious, onNext } = props;
   const dialog = useRef<HTMLDialogElement>(null);
-  const fileUrl = `/api/files?path=${encodeURIComponent(entry.path)}`;
+  const isVideo = entry.format === FILE_FORMAT.WEBM;
+  const images = isVideo ? nearbyImages : [entry, ...nearbyImages];
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -42,19 +44,27 @@ export function MediaViewer(props: {
           <ChevronLeft aria-hidden="true" />
         </button>
         <div className="min-w-0">
-          {entry.format === FILE_FORMAT.WEBM ? (
+          {images.map((image) => {
+            const isCurrent = image.path === entry.path;
+            return (
+              <img
+                key={image.path}
+                className="max-h-[80dvh] max-w-full object-contain"
+                src={`/api/files?path=${encodeURIComponent(image.path)}`}
+                alt={isCurrent ? image.name : ""}
+                hidden={!isCurrent}
+                loading="eager"
+                fetchPriority={isCurrent ? "auto" : "low"}
+              />
+            );
+          })}
+          {isVideo && (
             <video
               key={entry.path}
               className="max-h-[80dvh] max-w-full"
-              src={fileUrl}
+              src={`/api/files?path=${encodeURIComponent(entry.path)}`}
               controls
               preload="metadata"
-            />
-          ) : (
-            <img
-              className="max-h-[80dvh] max-w-full object-contain"
-              src={fileUrl}
-              alt={entry.name}
             />
           )}
         </div>
