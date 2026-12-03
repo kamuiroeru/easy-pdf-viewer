@@ -10,7 +10,7 @@ import { resolvePublicPath } from "@be/services/publicPaths.ts";
 import { pathErrorResponse } from "./pathErrors.ts";
 
 /** GET /?path=<URL-encoded relative PDF path>. */
-export function createThumbnailRoutes(root = env.THUMBNAIL_ROOT) {
+export function createThumbnailRoutes(root = env.EPV_THUMBNAIL_ROOT) {
   return new Hono().onError(onError).get(
     "/",
     validator("query", (query, c) => {

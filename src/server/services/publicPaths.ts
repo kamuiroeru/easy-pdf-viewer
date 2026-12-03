@@ -3,9 +3,9 @@ import { isAbsolute, relative, resolve, sep } from "node:path";
 import { env } from "@be/env.ts";
 
 export async function validatePublicRoots(
-  roots: Pick<typeof env, "CONTENT_ROOT" | "THUMBNAIL_ROOT"> = env,
+  roots: Pick<typeof env, "EPV_CONTENT_ROOT" | "EPV_THUMBNAIL_ROOT"> = env,
 ): Promise<void> {
-  for (const name of ["CONTENT_ROOT", "THUMBNAIL_ROOT"] as const) {
+  for (const name of ["EPV_CONTENT_ROOT", "EPV_THUMBNAIL_ROOT"] as const) {
     const root = roots[name];
     try {
       const directory = await opendir(root);
@@ -82,6 +82,6 @@ export async function resolvePublicPath(root: string, path: string): Promise<str
 }
 
 export const publicPaths = {
-  content: (path: string): Promise<string> => resolvePublicPath(env.CONTENT_ROOT, path),
-  thumbnail: (path: string): Promise<string> => resolvePublicPath(env.THUMBNAIL_ROOT, path),
+  content: (path: string): Promise<string> => resolvePublicPath(env.EPV_CONTENT_ROOT, path),
+  thumbnail: (path: string): Promise<string> => resolvePublicPath(env.EPV_THUMBNAIL_ROOT, path),
 };

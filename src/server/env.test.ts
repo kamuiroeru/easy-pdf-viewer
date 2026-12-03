@@ -6,43 +6,48 @@ afterEach(() => {
 });
 
 describe("server environment", () => {
-  it.each(["CONTENT_ROOT", "THUMBNAIL_ROOT"])("rejects unset %s", async (key) => {
+  it.each([
+    ["EPV_CONTENT_ROOT", "CONTENT_ROOT"],
+    ["EPV_THUMBNAIL_ROOT", "THUMBNAIL_ROOT"],
+  ])("rejects unset %s even when %s is set", async (key, unprefixedKey) => {
     vi.stubEnv(key, undefined);
+    vi.stubEnv(unprefixedKey, "./unrelated");
     await expect(import("./env.ts")).rejects.toThrow(key);
   });
 
   it("accepts configured public roots containing Japanese and spaces", async () => {
-    vi.stubEnv("CONTENT_ROOT", "/tmp/公開 資料");
-    vi.stubEnv("THUMBNAIL_ROOT", "./サムネイル 画像");
+    vi.stubEnv("EPV_CONTENT_ROOT", "/tmp/公開 資料");
+    vi.stubEnv("EPV_THUMBNAIL_ROOT", "./サムネイル 画像");
     const { env } = await import("./env.ts");
-    expect(env.CONTENT_ROOT).toBe("/tmp/公開 資料");
-    expect(env.THUMBNAIL_ROOT).toBe("./サムネイル 画像");
+    expect(env.EPV_CONTENT_ROOT).toBe("/tmp/公開 資料");
+    expect(env.EPV_THUMBNAIL_ROOT).toBe("./サムネイル 画像");
   });
 
-  it.each(["CONTENT_ROOT", "THUMBNAIL_ROOT"])("rejects empty %s", async (key) => {
+  it.each(["EPV_CONTENT_ROOT", "EPV_THUMBNAIL_ROOT"])("rejects empty %s", async (key) => {
     vi.stubEnv(key, "");
     await expect(import("./env.ts")).rejects.toThrow(key);
   });
 
-  it("defaults APP_ENV to dev when unset", async () => {
-    vi.stubEnv("APP_ENV", undefined);
+  it("defaults EPV_APP_ENV to dev when unset", async () => {
+    vi.stubEnv("EPV_APP_ENV", undefined);
+    vi.stubEnv("APP_ENV", "prod");
 
     const { env } = await import("./env.ts");
 
-    expect(env.APP_ENV).toBe("dev");
+    expect(env.EPV_APP_ENV).toBe("dev");
   });
 
-  it.each(["dev", "prod"])("accepts APP_ENV=%s", async (value) => {
-    vi.stubEnv("APP_ENV", value);
+  it.each(["dev", "prod"])("accepts EPV_APP_ENV=%s", async (value) => {
+    vi.stubEnv("EPV_APP_ENV", value);
 
     const { env } = await import("./env.ts");
 
-    expect(env.APP_ENV).toBe(value);
+    expect(env.EPV_APP_ENV).toBe(value);
   });
 
-  it.each(["invalid", "", "production"])("rejects APP_ENV=%s on import", async (value) => {
-    vi.stubEnv("APP_ENV", value);
+  it.each(["invalid", "", "production"])("rejects EPV_APP_ENV=%s on import", async (value) => {
+    vi.stubEnv("EPV_APP_ENV", value);
 
-    await expect(import("./env.ts")).rejects.toThrow("APP_ENV");
+    await expect(import("./env.ts")).rejects.toThrow("EPV_APP_ENV");
   });
 });
