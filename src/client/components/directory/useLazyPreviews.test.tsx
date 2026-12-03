@@ -1,28 +1,12 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 import type { DirectoryEntry } from "@s/directory";
-import { useLazyPreviews } from "./useLazyPreviews";
+import { FileList } from "./FileList";
 
 const files = [
   { kind: "file", name: "book.pdf", path: "book.pdf", format: "pdf" },
-  { kind: "file", name: "photo.png", path: "photo.png", format: "png" },
+  { kind: "file", name: "photo.jpg", path: "photo.jpg", format: "jpeg" },
 ] satisfies DirectoryEntry[];
-
-function PreviewList() {
-  const { listRef, shouldLoadPreview, imageLoading } = useLazyPreviews(files);
-  return (
-    <ul ref={listRef}>
-      {files.map(({ path }) => {
-        const load = shouldLoadPreview(path);
-        return (
-          <li key={path} data-preview-path={load ? undefined : path}>
-            {load && <img src={`/${path}.jpg`} alt="" loading={imageLoading} />}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -45,7 +29,7 @@ it("requests each preview only after it enters the viewport", () => {
     },
   );
 
-  const { container, unmount } = render(<PreviewList />);
+  const { container, unmount } = render(<FileList files={files} />);
   const [thumbnail, photo] = observe.mock.calls.map(([target]) => target);
   if (!thumbnail || !photo) throw new Error("preview frames were not observed");
 
@@ -54,12 +38,12 @@ it("requests each preview only after it enters the viewport", () => {
   expect(container.querySelectorAll("img")).toHaveLength(0);
 
   act(() => notify({ target: thumbnail, isIntersecting: true, intersectionRatio: 0.5 }));
-  expect(thumbnail.querySelector("img")?.getAttribute("src")).toBe("/book.pdf.jpg");
+  expect(thumbnail.querySelector("img")?.getAttribute("src")).toBe("/api/thumbnails?path=book.pdf");
   expect(unobserve).toHaveBeenCalledWith(thumbnail);
   expect(photo.querySelector("img")).toBeNull();
 
   act(() => notify({ target: photo, isIntersecting: true, intersectionRatio: 0.5 }));
-  expect(photo.querySelector("img")?.getAttribute("src")).toBe("/photo.png.jpg");
+  expect(photo.querySelector("img")?.getAttribute("src")).toBe("/api/files?path=photo.jpg");
   expect(thumbnail.querySelector("img")).toBeTruthy();
   unmount();
   expect(disconnect).toHaveBeenCalledOnce();
@@ -67,6 +51,6 @@ it("requests each preview only after it enters the viewport", () => {
 
 it("uses native lazy loading when IntersectionObserver is unavailable", () => {
   vi.stubGlobal("IntersectionObserver", undefined);
-  const { container } = render(<PreviewList />);
+  const { container } = render(<FileList files={files} />);
   expect(container.querySelectorAll('img[loading="lazy"]')).toHaveLength(files.length);
 });

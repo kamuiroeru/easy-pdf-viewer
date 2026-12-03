@@ -43,18 +43,19 @@ function FileCard(props: {
       <button
         className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-[#14271c] text-[#9eafa3] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[#c3f5a0]"
         aria-label={entry.name}
+        data-preview-path={preview && !loadPreview ? entry.path : undefined}
         onClick={() => onOpen(entry)}
       >
-        {imageFailed ? (
-          <FileImage aria-hidden="true" />
-        ) : (
+        {preview && loadPreview ? (
           <img
             className="h-full w-full object-contain"
             src={fileUrl}
             alt=""
-            loading="lazy"
+            loading={imageLoading}
             onError={() => setImageFailed(true)}
           />
+        ) : (
+          <FileImage aria-hidden="true" />
         )}
       </button>
     );
