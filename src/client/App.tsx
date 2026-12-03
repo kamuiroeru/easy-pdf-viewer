@@ -31,7 +31,7 @@ function Directory(props: Awaited<ReturnType<typeof directoryLoader>>) {
 
   return (
     <main
-      className="px-2 pt-2 pb-[calc(8px+env(safe-area-inset-bottom,0px))] sm:px-3"
+      className="px-2 pb-[calc(8px+env(safe-area-inset-bottom,0px))] sm:px-3"
       aria-busy={navigation.state !== "idle"}
     >
       <DirectoryHeader path={path} query={query} onQueryChange={setQuery} />
