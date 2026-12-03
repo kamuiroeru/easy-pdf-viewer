@@ -30,6 +30,7 @@ it.each([
   ["png", "image/png"],
   ["jpg", "image/jpeg"],
   ["jpeg", "image/jpeg"],
+  ["webp", "image/webp"],
   ["PDF", "application/pdf"],
 ])("serves %s files with their exact bytes and MIME type", async (extension, contentType) => {
   const path = `資料 空白/日本語 100% + #?.${extension}`;

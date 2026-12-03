@@ -12,6 +12,7 @@ const fileFormats = new Map<string, FileFormat>([
   [".png", FILE_FORMAT.PNG],
   [".jpg", FILE_FORMAT.JPEG],
   [".jpeg", FILE_FORMAT.JPEG],
+  [".webp", FILE_FORMAT.WEBP],
 ]);
 
 export async function listDirectory(

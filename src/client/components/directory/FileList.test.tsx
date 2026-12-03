@@ -71,7 +71,7 @@ beforeEach(() => {
   };
 });
 
-it.each(["gif", "png", "jpeg"] as const)("opens and closes a %s image", (format) => {
+it.each(["gif", "png", "jpeg", "webp"] as const)("opens and closes a %s image", (format) => {
   render(
     <FileList
       files={[{ kind: "file", name: `画像.${format}`, path: `資料/画像.${format}`, format }]}

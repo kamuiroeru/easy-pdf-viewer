@@ -4,6 +4,7 @@ export const FILE_FORMAT = {
   WEBM: "webm",
   PNG: "png",
   JPEG: "jpeg",
+  WEBP: "webp",
 } as const;
 
 export type FileFormat = (typeof FILE_FORMAT)[keyof typeof FILE_FORMAT];
