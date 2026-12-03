@@ -3,10 +3,14 @@ import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig, lazyPlugins } from "vite-plus";
+import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
 
+const settings = {
+  ...loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "EPV_"),
+  ...process.env,
+};
 const devProxy = {
-  "^/api(?:/|\\?|$)": "http://127.0.0.1:3000",
+  "^/api(?:/|\\?|$)": `http://127.0.0.1:${settings.EPV_DEV_API_PORT ?? 3000}`,
 } as const;
 
 const testEnv = parseEnv(readFileSync(new URL("./.env.test", import.meta.url), "utf8"));
@@ -24,6 +28,8 @@ export default defineConfig({
   root: "src/client",
   resolve,
   server: {
+    host: settings.EPV_HOST ?? "127.0.0.1",
+    port: settings.EPV_PORT === undefined ? 5173 : Number(settings.EPV_PORT),
     proxy: devProxy,
   },
   preview: {
