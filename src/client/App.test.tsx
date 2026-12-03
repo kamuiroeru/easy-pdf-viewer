@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
@@ -101,6 +101,43 @@ describe("directory routes", () => {
     expect(await screen.findByText(`/${path}`)).toBeTruthy();
   });
 
+  it("filters only after typing pauses and restores all entries when cleared", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      Response.json({
+        entries: [
+          { kind: "file", name: "Book.pdf", path: "Book.pdf", format: "pdf" },
+          { kind: "file", name: "Notes.pdf", path: "Notes.pdf", format: "pdf" },
+        ],
+      }),
+    );
+    renderDirectory();
+    await screen.findByText("Notes.pdf");
+    const search = screen.getByRole<HTMLInputElement>("searchbox");
+
+    vi.useFakeTimers();
+    try {
+      fireEvent.change(search, { target: { value: "b" } });
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      fireEvent.change(search, { target: { value: "book" } });
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(search.value).toBe("book");
+      expect(screen.getByText("Notes.pdf")).toBeTruthy();
+
+      await act(() => vi.advanceTimersByTimeAsync(50));
+      expect(screen.getByText("Book.pdf")).toBeTruthy();
+      expect(screen.queryByText("Notes.pdf")).toBeNull();
+
+      fireEvent.change(search, { target: { value: "notes" } });
+      fireEvent.change(search, { target: { value: "" } });
+      expect(screen.getByText("Notes.pdf")).toBeTruthy();
+      await act(() => vi.advanceTimersByTimeAsync(150));
+      expect(screen.getByText("Book.pdf")).toBeTruthy();
+      expect(fetch).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("clears the search on child, parent, and history navigation and matches names only", async () => {
     const user = userEvent.setup();
     vi.mocked(fetch).mockImplementation(async (input) => {
@@ -120,6 +157,7 @@ describe("directory routes", () => {
     await screen.findByText("Other.pdf");
     expect(search().value).toBe("");
     await user.type(search(), "book");
+    expect(await screen.findByText("検索条件に一致する項目はありません。")).toBeTruthy();
     expect(screen.queryByText("Other.pdf")).toBeNull();
     await user.click(screen.getByRole("link", { name: "親ディレクトリへ戻る" }));
     await screen.findByRole("link", { name: "Books/" });
