@@ -18,7 +18,7 @@ function FileCard(props: {
   if (entry.format !== FILE_FORMAT.PDF && entry.format !== FILE_FORMAT.WEBM) {
     return (
       <button
-        className="flex h-full min-h-20 w-full items-center justify-center overflow-hidden rounded-lg bg-[#14271c] text-[#9eafa3] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[#c3f5a0]"
+        className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-[#14271c] text-[#9eafa3] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[#c3f5a0]"
         aria-label={entry.name}
         onClick={() => onOpen(entry)}
       >
@@ -26,7 +26,7 @@ function FileCard(props: {
           <FileImage aria-hidden="true" />
         ) : (
           <img
-            className="h-auto w-full"
+            className="h-full w-full object-contain"
             src={fileUrl}
             alt=""
             loading="lazy"
@@ -44,7 +44,7 @@ function FileCard(props: {
       >
         {preview ? (
           <img
-            className="absolute inset-0 h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-contain"
             src={imageUrl}
             alt=""
             loading="lazy"
