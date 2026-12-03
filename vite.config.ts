@@ -28,8 +28,8 @@ export default defineConfig({
   root: "src/client",
   resolve,
   server: {
-    host: env.EPV_HOST ?? "127.0.0.1",
-    port: env.EPV_PORT ?? 5173,
+    host: env.EPV_HOST,
+    port: env.EPV_PORT,
     strictPort: env.EPV_PORT !== undefined,
     proxy: devProxy,
   },
