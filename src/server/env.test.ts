@@ -50,4 +50,29 @@ describe("server environment", () => {
 
     await expect(import("./env.ts")).rejects.toThrow("EPV_APP_ENV");
   });
+
+  it("returns undefined for unset listen settings", async () => {
+    vi.stubEnv("EPV_HOST", undefined);
+    vi.stubEnv("EPV_PORT", undefined);
+    vi.stubEnv("EPV_DEV_API_PORT", undefined);
+    const { env } = await import("./env.ts");
+    expect([env.EPV_HOST, env.EPV_PORT, env.EPV_DEV_API_PORT]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it("parses configured listen settings", async () => {
+    vi.stubEnv("EPV_HOST", "0.0.0.0");
+    vi.stubEnv("EPV_PORT", "8080");
+    vi.stubEnv("EPV_DEV_API_PORT", "4000");
+    const { env } = await import("./env.ts");
+    expect([env.EPV_HOST, env.EPV_PORT, env.EPV_DEV_API_PORT]).toEqual(["0.0.0.0", 8080, 4000]);
+  });
+
+  it.each(["EPV_PORT", "EPV_DEV_API_PORT"])("rejects invalid %s", async (key) => {
+    vi.stubEnv(key, "65536");
+    await expect(import("./env.ts")).rejects.toThrow(key);
+  });
 });

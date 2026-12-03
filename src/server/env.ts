@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-const envSchema = z.object({
+import { networkEnvSchema } from "@s/networkEnv.ts";
+
+export const envSchema = networkEnvSchema.extend({
   EPV_APP_ENV: z.enum(["dev", "prod"]).default("dev"),
   EPV_CONTENT_ROOT: z.string().min(1),
   EPV_THUMBNAIL_ROOT: z.string().min(1),
