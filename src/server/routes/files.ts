@@ -17,6 +17,7 @@ const contentTypes = new Map([
   [".png", "image/png"],
   [".jpg", "image/jpeg"],
   [".jpeg", "image/jpeg"],
+  [".webp", "image/webp"],
 ]);
 
 /** GET /?path=<URL-encoded relative file path>. */

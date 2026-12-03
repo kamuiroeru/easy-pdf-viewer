@@ -16,7 +16,7 @@ it("returns all immediate folders and supported files in deterministic order", a
   for (const name of ["z-folder", "A-folder", "資料 空白"]) {
     await mkdir(join(root, name));
   }
-  const files = ["z.JpEg", "b.gif", "c.WEBM", "d.png", "e.jpg", "A.PDF", "f.jpeg"];
+  const files = ["z.JpEg", "b.gif", "c.WEBM", "d.png", "e.jpg", "A.PDF", "f.jpeg", "g.WEBP"];
   for (const name of [...files, "ignore.txt", "fake.pdf.txt", ".pdf", "no-extension"]) {
     await writeFile(join(root, name), "");
   }
@@ -34,6 +34,7 @@ it("returns all immediate folders and supported files in deterministic order", a
       ["d.png", "png"],
       ["e.jpg", "jpeg"],
       ["f.jpeg", "jpeg"],
+      ["g.WEBP", "webp"],
       ["z.JpEg", "jpeg"],
     ].map(([name, format]) => ({ name, path: name, kind: "file", format })),
   ]);
