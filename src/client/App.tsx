@@ -48,7 +48,7 @@ function Directory(props: Awaited<ReturnType<typeof directoryLoader>>) {
     >
       <DirectoryHeader path={path} query={query} onQueryChange={setQuery} />
       {navigation.state !== "idle" && <DirectoryLoading key={navigation.location.key} delayed />}
-      <div className={path ? "mb-20" : undefined} aria-busy={query !== deferredQuery}>
+      <div className="mb-20" aria-busy={query !== deferredQuery}>
         <DirectoryResults entries={entries} query={deferredQuery} />
       </div>
       {path && <ParentDirectoryLink path={path} />}
