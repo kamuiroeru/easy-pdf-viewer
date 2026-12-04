@@ -82,8 +82,40 @@ describe("client and API hosting", () => {
     expect((await website.request("/missing.js/")).status).toBe(404);
   });
 
-  it("serves only the API in dev", async () => {
-    const server = createServerApp("dev", clientRoot);
+  it.each(["/", "/folders/nested", "/assets/app.js", "/api/hello"])(
+    "requires Basic authentication for %s",
+    async (path) => {
+      const server = createServerApp("prod", clientRoot, "alice:one,bob:two:parts");
+      const response = await server.request(path);
+
+      expect(response.status).toBe(401);
+      expect(response.headers.get("WWW-Authenticate")).toBe('Basic realm="Easy PDF Viewer"');
+
+      for (const credentials of ["alice:one", "bob:two:parts"]) {
+        const headers = { Authorization: `Basic ${Buffer.from(credentials).toString("base64")}` };
+        expect((await server.request(path, { headers })).status).toBe(200);
+      }
+    },
+  );
+
+  it("rejects credentials that mix a username and password from different pairs", async () => {
+    const server = createServerApp("prod", clientRoot, "alice:one,bob:two");
+    const headers = { Authorization: `Basic ${Buffer.from("alice:two").toString("base64")}` };
+
+    expect((await server.request("/api/hello", { headers })).status).toBe(401);
+  });
+
+  it.each(["", "alice", ":one", "alice:", "alice:one,"])(
+    "rejects malformed Basic Auth configuration %j",
+    (credentials) => {
+      expect(() => createServerApp("prod", clientRoot, credentials)).toThrow(
+        "EPV_BASIC_AUTH_USER_PASS",
+      );
+    },
+  );
+
+  it("serves only the API in dev, without requiring Basic authentication", async () => {
+    const server = createServerApp("dev", clientRoot, "alice:one");
 
     expect((await server.request("/")).status).toBe(404);
     expect((await server.request("/assets/app.js")).status).toBe(404);

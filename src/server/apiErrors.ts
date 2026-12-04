@@ -19,6 +19,10 @@ export function failureResponse<F extends Failure>(c: Context, failure: F): Fail
 
 export const onError: ErrorHandler = (error, c) => {
   if (error instanceof HTTPException) {
+    const challenge = error.res?.headers.get("WWW-Authenticate");
+    if (challenge) {
+      c.header("WWW-Authenticate", challenge);
+    }
     return c.json(errorBody("HTTP_ERROR", error.message), error.status);
   }
   console.error(error);
