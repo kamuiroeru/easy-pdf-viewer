@@ -12,6 +12,9 @@ describe("client and API hosting", () => {
     await mkdir(join(clientRoot, "assets"));
     await writeFile(join(clientRoot, "index.html"), "<!doctype html><h1>PDF Viewer</h1>");
     await writeFile(join(clientRoot, "assets", "app.js"), "console.log('client');");
+    await writeFile(join(clientRoot, "app.webmanifest"), "{}");
+    await writeFile(join(clientRoot, "pwa-192.png"), "192px icon");
+    await writeFile(join(clientRoot, "pwa-512.png"), "512px icon");
   });
 
   afterAll(async () => {
@@ -32,6 +35,21 @@ describe("client and API hosting", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("javascript");
     expect(await response.text()).toBe("console.log('client');");
+  });
+
+  it.each([
+    ["/app.webmanifest", "application/manifest+json", "{}"],
+    ["/pwa-192.png", "image/png", "192px icon"],
+    ["/pwa-512.png", "image/png", "512px icon"],
+  ])("serves %s without Basic authentication", async (path, contentType, body) => {
+    const server = createServerApp("prod", clientRoot, "alice:one");
+    const response = await server.request(path);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe(contentType);
+    expect(await response.text()).toBe(body);
+    expect((await server.request(path, { method: "HEAD" })).status).toBe(200);
+    expect((await server.request(path, { method: "POST" })).status).toBe(401);
   });
 
   it.each(["/some-route", "/folders/nested/?sort=name"])(

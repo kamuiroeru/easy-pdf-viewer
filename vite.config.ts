@@ -9,6 +9,7 @@ import { networkEnvSchema } from "./src/shared/networkEnv.ts";
 const envFile = new URL("./.env", import.meta.url);
 const fileEnv = existsSync(envFile) ? parseEnv(readFileSync(envFile, "utf8")) : {};
 const env = networkEnvSchema.parse({ ...fileEnv, ...process.env });
+const pwaEnabled = (process.env.EPV_PWA_ENABLED ?? fileEnv.EPV_PWA_ENABLED) === "true";
 const devProxy = {
   "^/api(?:/|\\?|$)": `http://127.0.0.1:${env.EPV_DEV_API_PORT ?? 3000}`,
 } as const;
@@ -92,5 +93,25 @@ export default defineConfig({
       },
     ],
   },
-  plugins: lazyPlugins(() => [react(), tailwindcss()]),
+  plugins: lazyPlugins(() => [
+    react(),
+    tailwindcss(),
+    pwaEnabled && {
+      name: "epv-pwa",
+      transformIndexHtml: () => [
+        {
+          tag: "link",
+          attrs: {
+            rel: "manifest",
+            href: "/app.webmanifest",
+            crossorigin: "use-credentials",
+          },
+        },
+        {
+          tag: "link",
+          attrs: { rel: "apple-touch-icon", href: "/pwa-192.png" },
+        },
+      ],
+    },
+  ]),
 });

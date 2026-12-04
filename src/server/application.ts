@@ -17,6 +17,11 @@ export function createServerApp(
 
   const server = new Hono().onError(onError).notFound(notFound);
   if (credentials !== undefined) {
+    // Browsers may fetch installation assets without Basic Auth credentials.
+    const servePwaAsset = serveStatic({ root: clientRoot });
+    server.use("/app.webmanifest", servePwaAsset);
+    server.use("/pwa-192.png", servePwaAsset);
+    server.use("/pwa-512.png", servePwaAsset);
     server.use("*", createBasicAuth(credentials));
   }
   server.route("/", app);
