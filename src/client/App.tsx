@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useState } from "react";
-import { Link, ScrollRestoration, useLoaderData, useNavigation } from "react-router";
+import { Link, ScrollRestoration, useFetcher, useLoaderData, useNavigation } from "react-router";
+import type { logoutAction } from "./auth";
 import type { directoryLoader } from "./router";
 import { DirectoryHeader } from "@fe/components/directory/DirectoryHeader";
 import { DirectoryResults } from "@fe/components/directory/DirectoryResults";
@@ -38,8 +39,9 @@ export default function App() {
 }
 
 function Directory(props: Awaited<ReturnType<typeof directoryLoader>>) {
-  const { path, entries } = props;
+  const { path, entries, authenticated } = props;
   const navigation = useNavigation();
+  const logout = useFetcher<typeof logoutAction>();
   const [query, setQuery] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const deferredQuery = useDeferredValue(searchQuery);
@@ -60,7 +62,33 @@ function Directory(props: Awaited<ReturnType<typeof directoryLoader>>) {
       className="px-2 pb-[calc(8px+env(safe-area-inset-bottom,0px))] sm:px-3"
       aria-busy={navigation.state !== "idle"}
     >
-      <DirectoryHeader path={path} query={query} onQueryChange={handleQueryChange} />
+      <DirectoryHeader
+        path={path}
+        query={query}
+        onQueryChange={handleQueryChange}
+        actions={
+          authenticated && (
+            <logout.Form
+              method="post"
+              action={`/logout?${new URLSearchParams({ path })}`}
+              className="shrink-0"
+            >
+              <button
+                type="submit"
+                disabled={logout.state !== "idle"}
+                className="min-h-11 cursor-pointer rounded-md px-2 text-xs text-[#c0d0c2] focus-visible:outline-2 focus-visible:outline-[#c3f5a0] enabled:hover:bg-white/10 disabled:cursor-wait disabled:opacity-70"
+              >
+                {logout.state === "idle" ? "ログアウト" : "ログアウト中…"}
+              </button>
+            </logout.Form>
+          )
+        }
+      />
+      {logout.data && (
+        <p role="alert" className="text-sm text-[#ffc3b9]">
+          {logout.data.message}
+        </p>
+      )}
       {navigation.state !== "idle" && <DirectoryLoading key={navigation.location.key} delayed />}
       <div className="mb-20" aria-busy={query !== deferredQuery}>
         <DirectoryResults entries={entries} query={deferredQuery} />

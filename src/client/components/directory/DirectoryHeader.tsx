@@ -1,12 +1,13 @@
 import { ArrowUpToLine } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export function DirectoryHeader(props: {
   path: string;
   query: string;
   onQueryChange: (query: string) => void;
+  actions?: ReactNode;
 }) {
-  const { path, query, onQueryChange } = props;
+  const { path, query, onQueryChange, actions } = props;
   const [isScrolled, setIsScrolled] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -20,16 +21,17 @@ export function DirectoryHeader(props: {
   return (
     <>
       <header
-        className="sticky top-0 z-10 -mx-2 bg-[#101713] px-2 py-1 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-2 after:bg-linear-to-b after:from-black/55 after:to-transparent data-[scrolled=false]:after:hidden sm:-mx-3 sm:px-3"
+        className="sticky top-0 z-10 -mx-2 flex items-center justify-between gap-2 bg-[#101713] px-2 py-1 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-2 after:bg-linear-to-b after:from-black/55 after:to-transparent data-[scrolled=false]:after:hidden sm:-mx-3 sm:px-3"
         data-scrolled={isScrolled}
       >
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="text-xs leading-normal font-semibold [overflow-wrap:anywhere]"
+          className="min-w-0 text-xs leading-normal font-semibold [overflow-wrap:anywhere]"
         >
           /{path}
         </h1>
+        {actions}
       </header>
       <button
         className="directory-action scroll-to-top right-[calc(16px+env(safe-area-inset-right,0px))] cursor-pointer"
