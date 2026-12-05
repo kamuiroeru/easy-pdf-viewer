@@ -6,18 +6,20 @@ export async function validatePublicRoots(
   roots: Pick<typeof env, "EPV_CONTENT_ROOT" | "EPV_THUMBNAIL_ROOT"> = env,
 ): Promise<void> {
   for (const name of ["EPV_CONTENT_ROOT", "EPV_THUMBNAIL_ROOT"] as const) {
-    const root = roots[name];
-    try {
-      const directory = await opendir(root);
-      try {
-        await directory.read();
-      } finally {
-        await directory.close();
-      }
-    } catch (cause) {
-      const reason = cause instanceof Error ? cause.message : String(cause);
-      throw new Error(`${name} のディレクトリを開けません (${root}): ${reason}`, { cause });
-    }
+    await validatePublicRoot(name, roots[name]);
+  }
+}
+
+export async function validatePublicRoot(
+  name: "EPV_CONTENT_ROOT" | "EPV_THUMBNAIL_ROOT",
+  root: string,
+): Promise<void> {
+  try {
+    await using directory = await opendir(root);
+    await directory.read();
+  } catch (cause) {
+    const reason = cause instanceof Error ? cause.message : String(cause);
+    throw new Error(`${name} のディレクトリを開けません (${root}): ${reason}`, { cause });
   }
 }
 
@@ -43,9 +45,26 @@ function isWithin(root: string, path: string): boolean {
   return suffix !== ".." && !suffix.startsWith(`..${sep}`) && !isAbsolute(suffix);
 }
 
+export function isRelativePublicPath(path: string): boolean {
+  return !isAbsolute(path) && !path.includes("\0") && !path.split(/[\\/]/).includes("..");
+}
+
+async function resolveWithinRoot(root: string, path: string): Promise<string> {
+  const target = resolve(root, path);
+  if (!isWithin(root, target)) throw new PublicPathError(PUBLIC_PATH_ERROR_CODE.FORBIDDEN);
+
+  // Check every ancestor, including links leading to a missing child.
+  let current = root;
+  for (const segment of relative(root, target).split(sep).filter(Boolean)) {
+    current = await realpath(resolve(current, segment));
+    if (!isWithin(root, current)) throw new PublicPathError(PUBLIC_PATH_ERROR_CODE.FORBIDDEN);
+  }
+  return current;
+}
+
 /** Resolves decoded filesystem paths; callers must decode URL paths before calling. */
 export async function resolvePublicPath(root: string, path: string): Promise<string> {
-  if (isAbsolute(path) || path.includes("\0") || path.split(/[\\/]/).includes("..")) {
+  if (!isRelativePublicPath(path)) {
     throw new PublicPathError(PUBLIC_PATH_ERROR_CODE.FORBIDDEN);
   }
 
@@ -54,20 +73,7 @@ export async function resolvePublicPath(root: string, path: string): Promise<str
     if (!(await stat(canonicalRoot)).isDirectory()) {
       throw new PublicPathError(PUBLIC_PATH_ERROR_CODE.NOT_FOUND);
     }
-    const target = resolve(canonicalRoot, path);
-    if (!isWithin(canonicalRoot, target)) {
-      throw new PublicPathError(PUBLIC_PATH_ERROR_CODE.FORBIDDEN);
-    }
-
-    // Check every ancestor, including links leading to a missing child.
-    let current = canonicalRoot;
-    for (const segment of relative(canonicalRoot, target).split(sep).filter(Boolean)) {
-      current = await realpath(resolve(current, segment));
-      if (!isWithin(canonicalRoot, current)) {
-        throw new PublicPathError(PUBLIC_PATH_ERROR_CODE.FORBIDDEN);
-      }
-    }
-    return current;
+    return await resolveWithinRoot(canonicalRoot, path);
   } catch (error) {
     if (error instanceof Error && "code" in error) {
       if (error.code === "ENOENT" || error.code === "ENOTDIR") {
@@ -80,8 +86,3 @@ export async function resolvePublicPath(root: string, path: string): Promise<str
     throw error;
   }
 }
-
-export const publicPaths = {
-  content: (path: string): Promise<string> => resolvePublicPath(env.EPV_CONTENT_ROOT, path),
-  thumbnail: (path: string): Promise<string> => resolvePublicPath(env.EPV_THUMBNAIL_ROOT, path),
-};
