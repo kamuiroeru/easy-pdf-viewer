@@ -9,6 +9,7 @@ it("exposes directory errors without the successful response body", () => {
   expectTypeOf<DirectoryErrorResponse>().toEqualTypeOf<
     | { error: { code: "INVALID_PATH"; message: string } }
     | { error: { code: "NOT_DIRECTORY"; message: string } }
+    | { error: { code: "UNAUTHENTICATED"; message: string } }
     | { error: { code: "FORBIDDEN"; message: string } }
     | { error: { code: "NOT_FOUND"; message: string } }
     | { error: { code: "INTERNAL_ERROR"; message: string } }
@@ -47,7 +48,7 @@ it("preserves each error body and narrows RPC responses by HTTP status", async (
   });
   const response = await client.api.directories.$get({ query: { path: ["a", "b"] } });
   expect(response.status).toBe(400);
-  expectTypeOf(response.status).toEqualTypeOf<200 | 400 | 403 | 404 | 500>();
+  expectTypeOf(response.status).toEqualTypeOf<200 | 400 | 401 | 403 | 404 | 500>();
 
   switch (response.status) {
     case 200: {
@@ -64,6 +65,11 @@ it("preserves each error body and narrows RPC responses by HTTP status", async (
       expect(body).toMatchObject({ error: { code: "INVALID_PATH", message: expect.any(String) } });
       break;
     }
+    case 401:
+      expectTypeOf(await response.json()).toEqualTypeOf<{
+        error: { code: "UNAUTHENTICATED"; message: string };
+      }>();
+      break;
     case 403:
       expectTypeOf(await response.json()).toEqualTypeOf<{
         error: { code: "FORBIDDEN"; message: string };

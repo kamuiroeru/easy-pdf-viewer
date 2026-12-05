@@ -17,5 +17,8 @@ export const app = new Hono()
 
 export type AppType = ApplyGlobalResponse<
   typeof app,
-  { 500: { json: { error: { code: "INTERNAL_ERROR"; message: string } } } }
+  {
+    401: { json: { error: { code: "UNAUTHENTICATED"; message: string } } };
+    500: { json: { error: { code: "INTERNAL_ERROR"; message: string } } };
+  }
 >;

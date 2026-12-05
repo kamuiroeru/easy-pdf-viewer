@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { AUTH_SIGN_IN_PATH, AUTH_SIGN_OUT_PATH, AUTHENTICATED_HEADER } from "@s/auth";
 import { routes } from "./router";
 
 function renderDirectory(url = "/"): ReturnType<typeof createMemoryRouter> {
@@ -18,6 +19,39 @@ describe("directory routes", () => {
   });
 
   afterEach(() => vi.unstubAllGlobals());
+
+  it("opens the login form, resumes the requested folder, and logs out", async () => {
+    const user = userEvent.setup();
+    const path = "資料/子 # & +";
+    let authenticated = false;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (input === AUTH_SIGN_IN_PATH) {
+        authenticated = JSON.parse(init?.body as string).password === "correct";
+        return new Response(null, { status: authenticated ? 200 : 401 });
+      }
+      if (input === AUTH_SIGN_OUT_PATH) {
+        authenticated = false;
+        return new Response(null, { status: 200 });
+      }
+      return authenticated
+        ? Response.json({ entries: [] }, { headers: { [AUTHENTICATED_HEADER]: "1" } })
+        : new Response(null, { status: 401 });
+    });
+    const router = renderDirectory(`/?${new URLSearchParams({ path })}`);
+    const username = await screen.findByRole("textbox", { name: "ユーザー名" });
+    const password = screen.getByLabelText("パスワード");
+    await user.type(username, "alice");
+    await user.type(password, "incorrect");
+    await user.click(screen.getByRole("button", { name: "ログイン" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("正しくありません");
+    await user.clear(password);
+    await user.type(password, "correct");
+    await user.click(screen.getByRole("button", { name: "ログイン" }));
+    expect(await screen.findByRole("heading", { name: `/${path}` })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "ログアウト" }));
+    expect(await screen.findByRole("heading", { name: "ログイン" })).toBeTruthy();
+    expect(new URLSearchParams(router.state.location.search).get("path")).toBe(path);
+  });
 
   it("loads the root and shows an empty directory", async () => {
     renderDirectory();

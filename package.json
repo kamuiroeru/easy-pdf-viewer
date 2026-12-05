@@ -9,6 +9,7 @@
     "dev:client": "vp dev",
     "dev:server": "EPV_APP_ENV=dev node --env-file=.env --import ./scripts/register-aliases.js --watch src/server/index.ts",
     "start": "EPV_APP_ENV=prod node --env-file=.env --import ./scripts/register-aliases.js src/server/index.ts",
+    "auth:hash": "node scripts/hash-password.js",
     "typecheck": "tsc -b .",
     "knip": "knip",
     "build": "vp build",
@@ -18,6 +19,7 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.6",
+    "better-auth": "^1.7.29",
     "hono": "^4.13.16",
     "lucide-react": "^1.60.0",
     "react": "^19.3.1",

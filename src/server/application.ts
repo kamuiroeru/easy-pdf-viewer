@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
-import { createBasicAuth } from "@be/http/basicAuth.ts";
+import { registerSessionAuth, type AuthEnvInput } from "@be/http/sessionAuth.ts";
 import { app } from "./app.ts";
 import { notFound, onError } from "./apiErrors.ts";
 import { env } from "./env.ts";
@@ -9,22 +9,12 @@ import { env } from "./env.ts";
 export function createServerApp(
   appEnv = env.EPV_APP_ENV,
   clientRoot = fileURLToPath(new URL("../../dist/client/", import.meta.url)),
-  credentials = env.EPV_BASIC_AUTH_USER_PASS,
+  authEnv: AuthEnvInput = env,
 ): Hono {
-  if (appEnv !== "prod") {
-    return app;
-  }
-
   const server = new Hono().onError(onError).notFound(notFound);
-  if (credentials !== undefined) {
-    // Browsers may fetch installation assets without Basic Auth credentials.
-    const servePwaAsset = serveStatic({ root: clientRoot });
-    server.use("/app.webmanifest", servePwaAsset);
-    server.use("/pwa-192.png", servePwaAsset);
-    server.use("/pwa-512.png", servePwaAsset);
-    server.use("*", createBasicAuth(credentials));
-  }
+  registerSessionAuth(server, appEnv, authEnv);
   server.route("/", app);
+  if (appEnv !== "prod") return server;
 
   const serveClient = serveStatic({ root: clientRoot, path: "index.html" });
 

@@ -17,6 +17,11 @@ export const FAILURE = {
     status: 400,
     message: "ディレクトリではありません",
   },
+  UNAUTHENTICATED: {
+    code: "UNAUTHENTICATED",
+    status: 401,
+    message: "ログインしてください",
+  },
   FORBIDDEN: { code: "FORBIDDEN", status: 403, message: "アクセスできません" },
   NOT_FOUND: { code: "NOT_FOUND", status: 404, message: "対象が見つかりません" },
 } as const satisfies Record<string, Failure>;
