@@ -15,12 +15,8 @@ export async function validatePublicRoot(
   root: string,
 ): Promise<void> {
   try {
-    const directory = await opendir(root);
-    try {
-      await directory.read();
-    } finally {
-      await directory.close();
-    }
+    await using directory = await opendir(root);
+    await directory.read();
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : String(cause);
     throw new Error(`${name} のディレクトリを開けません (${root}): ${reason}`, { cause });
