@@ -3,6 +3,10 @@
 - At the start of a conversation, read `AGENTS.local.md` in the repository root once if it exists, and follow its environment-specific instructions throughout the conversation in addition to this file. Do not check for or read it again on subsequent turns unless the user explicitly asks you to reload it.
 - Keep environment-specific prompts in `AGENTS.local.md`, which is excluded from Git. Do not put shared project rules there.
 
+## Research and verification
+
+- The primary agent must delegate research, investigations, and verification to a `gpt-6.1-terra` sub-agent before starting that work. The delegated sub-agent performs the work directly and reports its findings to the primary agent.
+
 ## Pull requests
 
 - Write PR titles and descriptions in Japanese.
@@ -16,6 +20,7 @@ Before creating or editing files, read and follow the rules for the applicable f
   - [TypeScript return types](.claude/rules/typescript-return-types.md)
   - [TypeScript constant naming](.claude/rules/typescript-constants.md)
   - For `.tsx`, also follow the [React props rules](.claude/rules/react-props.md).
+- For `.ts` files under `src/server/`, also follow the [server design and testing rules](.claude/rules/server-design.md).
 - Documents under `docs/`:
   - [Documentation writing](.claude/rules/docs-writing.md)
 
