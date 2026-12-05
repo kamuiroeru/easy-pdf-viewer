@@ -37,16 +37,23 @@ export function Login() {
               className={fieldClassName}
             />
           </label>
-          <label className="block text-sm font-medium">
-            パスワード
+          <div>
+            <label htmlFor="login-password" className="block text-sm font-medium">
+              パスワード
+            </label>
             <input
+              id="login-password"
               name="password"
               type="password"
               autoComplete="current-password"
+              aria-describedby="login-password-hint"
               required
               className={fieldClassName}
             />
-          </label>
+            <p id="login-password-hint" className="mt-1.5 text-sm text-[#c0d0c2]">
+              スペースやタブは使えません。
+            </p>
+          </div>
           {error && (
             <p role="alert" className="text-sm text-[#ffc3b9]">
               {error.message}

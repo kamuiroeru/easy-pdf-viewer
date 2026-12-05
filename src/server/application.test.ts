@@ -156,6 +156,16 @@ describe("client and API hosting", () => {
     },
   );
 
+  it("rejects passwords with whitespace even when the hash matches", async () => {
+    const passwordWithWhitespace = "password with spaces";
+    const server = createServerApp("prod", clientRoot, {
+      ...authEnv,
+      EPV_AUTH_PASSWORD_HASH: await hashPassword(passwordWithWhitespace),
+    });
+
+    expect((await signIn(server, origin, passwordWithWhitespace)).status).toBe(401);
+  });
+
   it("rejects incorrect passwords and limits login attempts", async () => {
     const server = createServerApp("prod", clientRoot, authEnv);
     for (let attempt = 0; attempt < 5; attempt += 1) {

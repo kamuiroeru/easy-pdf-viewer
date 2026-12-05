@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { memoryAdapter } from "better-auth/adapters/memory";
+import { verifyPassword } from "better-auth/crypto";
 import { betterAuth } from "better-auth/minimal";
 import { username } from "better-auth/plugins/username";
 import type { Hono, MiddlewareHandler } from "hono";
@@ -7,7 +8,13 @@ import { z } from "zod";
 import { failureResponse } from "@be/apiErrors.ts";
 import type { env } from "@be/env.ts";
 import { FAILURE } from "@be/services/failures.ts";
-import { AUTH_SIGN_IN_PATH, AUTH_SIGN_OUT_PATH, AUTHENTICATED_HEADER, loginUrl } from "@s/auth.ts";
+import {
+  AUTH_SIGN_IN_PATH,
+  AUTH_SIGN_OUT_PATH,
+  AUTHENTICATED_HEADER,
+  PASSWORD_WHITESPACE,
+  loginUrl,
+} from "@s/auth.ts";
 
 const authEnvSchema = z.object({
   EPV_AUTH_ORIGIN: z
@@ -81,7 +88,13 @@ export function registerSessionAuth(
       verification: [],
       rateLimit: [],
     }),
-    emailAndPassword: { enabled: true, disableSignUp: true },
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      password: {
+        verify: async (input) => !PASSWORD_WHITESPACE.test(input.password) && verifyPassword(input),
+      },
+    },
     plugins: [username()],
     session: {
       expiresIn: 12 * 60 * 60,

@@ -1,6 +1,12 @@
 import { replace, type ActionFunctionArgs } from "react-router";
 import { directoryUrl } from "@fe/components/directory/directoryUrl";
-import { AUTH_SIGN_IN_PATH, AUTH_SIGN_OUT_PATH, loginUrl } from "@s/auth";
+import {
+  AUTH_SIGN_IN_PATH,
+  AUTH_SIGN_OUT_PATH,
+  PASSWORD_WHITESPACE,
+  PASSWORD_WHITESPACE_MESSAGE,
+  loginUrl,
+} from "@s/auth";
 
 export async function loginAction({
   request,
@@ -10,6 +16,9 @@ export async function loginAction({
   const password = form.get("password");
   if (typeof username !== "string" || typeof password !== "string" || !username || !password) {
     return { message: "ユーザー名とパスワードを入力してください。" };
+  }
+  if (PASSWORD_WHITESPACE.test(password)) {
+    return { message: PASSWORD_WHITESPACE_MESSAGE };
   }
   try {
     const response = await fetch(AUTH_SIGN_IN_PATH, {
