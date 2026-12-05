@@ -1,10 +1,10 @@
 import type { LoaderFunctionArgs, RouteObject } from "react-router";
 import { replace } from "react-router";
-import { AUTHENTICATED_HEADER } from "@s/auth";
+import { AUTHENTICATED_HEADER, loginUrl } from "@s/auth";
 import type { DirectoryResponse } from "./api";
 import { api } from "./api";
 import App, { DirectoryError, DirectoryLoading } from "./App";
-import { loginAction, loginUrl, logoutAction } from "./auth";
+import { loginAction, logoutAction } from "./auth";
 import { Login } from "./Login";
 
 export async function directoryLoader({

@@ -206,6 +206,29 @@ describe("client and API hosting", () => {
     expect((await server.request("/api/hello", { headers })).status).toBe(401);
   });
 
+  it.each([
+    ["資料 空白/100%.pdf", "/login?path=%E8%B3%87%E6%96%99+%E7%A9%BA%E7%99%BD"],
+    ["report.pdf", "/login"],
+  ])("redirects file navigation without a session for %s", async (path, location) => {
+    const server = createServerApp("prod", clientRoot, authEnv);
+    const fileUrl = `/api/files?${new URLSearchParams({ path }).toString()}`;
+    const response = await server.request(fileUrl, {
+      headers: { "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document" },
+    });
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("Location")).toBe(location);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect((await server.request(fileUrl)).status).toBe(401);
+    expect(
+      (
+        await server.request(fileUrl, {
+          headers: { "Sec-Fetch-Mode": "no-cors", "Sec-Fetch-Dest": "image" },
+        })
+      ).status,
+    ).toBe(401);
+  });
+
   it("requires complete and valid authentication settings in production", () => {
     expect(() => createServerApp("prod", clientRoot, {})).toThrow("EPV_AUTH_ORIGIN");
     expect(() =>

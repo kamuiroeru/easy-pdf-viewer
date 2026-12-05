@@ -7,7 +7,7 @@ import { z } from "zod";
 import { failureResponse } from "@be/apiErrors.ts";
 import type { env } from "@be/env.ts";
 import { FAILURE } from "@be/services/failures.ts";
-import { AUTH_SIGN_IN_PATH, AUTH_SIGN_OUT_PATH, AUTHENTICATED_HEADER } from "@s/auth.ts";
+import { AUTH_SIGN_IN_PATH, AUTH_SIGN_OUT_PATH, AUTHENTICATED_HEADER, loginUrl } from "@s/auth.ts";
 
 const authEnvSchema = z.object({
   EPV_AUTH_ORIGIN: z
@@ -112,7 +112,18 @@ export function registerSessionAuth(
     .use("/api/*", async (c, next) => {
       c.header("Cache-Control", "no-store");
       const session = await auth.api.getSession({ headers: c.req.raw.headers });
-      if (!session) return failureResponse(c, FAILURE.UNAUTHENTICATED);
+      if (!session) {
+        if (
+          c.req.method === "GET" &&
+          c.req.path === "/api/files" &&
+          c.req.header("Sec-Fetch-Mode") === "navigate" &&
+          c.req.header("Sec-Fetch-Dest") === "document"
+        ) {
+          const filePath = c.req.query("path") ?? "";
+          return c.redirect(loginUrl(filePath.slice(0, Math.max(0, filePath.lastIndexOf("/")))));
+        }
+        return failureResponse(c, FAILURE.UNAUTHENTICATED);
+      }
       c.header(AUTHENTICATED_HEADER, "1");
       await next();
     });

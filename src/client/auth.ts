@@ -1,10 +1,6 @@
 import { replace, type ActionFunctionArgs } from "react-router";
 import { directoryUrl } from "@fe/components/directory/directoryUrl";
-import { AUTH_SIGN_IN_PATH, AUTH_SIGN_OUT_PATH } from "@s/auth";
-
-export function loginUrl(path: string): string {
-  return path ? `/login?${new URLSearchParams({ path })}` : "/login";
-}
+import { AUTH_SIGN_IN_PATH, AUTH_SIGN_OUT_PATH, loginUrl } from "@s/auth";
 
 export async function loginAction({
   request,
