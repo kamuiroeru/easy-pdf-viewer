@@ -60,18 +60,27 @@ export function createFileRoutes(root = env.EPV_CONTENT_ROOT) {
             return c.body(null, 416);
           }
           c.header("Content-Type", contentType);
-          if (range.kind === BYTE_RANGE_KIND.PARTIAL) {
+          const partial = range.kind === BYTE_RANGE_KIND.PARTIAL;
+          const status = partial ? 206 : 200;
+          if (partial) {
             c.header("Content-Range", `bytes ${range.start}-${range.end}/${info.size}`);
             c.header("Content-Length", String(range.end - range.start + 1));
-            return c.body(
-              Readable.toWeb(handle.createReadStream(range)) as ReadableStream<Uint8Array>,
-              206,
-            );
+          } else {
+            c.header("Content-Length", String(info.size));
           }
-          c.header("Content-Length", String(info.size));
+          // Hono dispatches HEAD through GET and discards the returned body.
+          if (c.req.raw.method === "HEAD" || info.size === 0) {
+            await handle.close();
+            return c.body(null, status);
+          }
+          const signal = c.req.raw.signal;
           return c.body(
-            Readable.toWeb(handle.createReadStream()) as ReadableStream<Uint8Array>,
-            200,
+            Readable.toWeb(
+              handle.createReadStream(
+                partial ? { start: range.start, end: range.end, signal } : { signal },
+              ),
+            ) as ReadableStream<Uint8Array>,
+            status,
           );
         } catch (error) {
           await handle.close();

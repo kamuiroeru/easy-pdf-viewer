@@ -36,8 +36,15 @@ export function createThumbnailRoutes(root = env.EPV_THUMBNAIL_ROOT) {
           c.header("Content-Type", "image/jpeg");
           c.header("Content-Length", String(info.size));
           c.header("X-Content-Type-Options", "nosniff");
+          // Hono dispatches HEAD through GET and discards the returned body.
+          if (c.req.raw.method === "HEAD" || info.size === 0) {
+            await handle.close();
+            return c.body(null, 200);
+          }
           return c.body(
-            Readable.toWeb(handle.createReadStream()) as ReadableStream<Uint8Array>,
+            Readable.toWeb(
+              handle.createReadStream({ signal: c.req.raw.signal }),
+            ) as ReadableStream<Uint8Array>,
             200,
           );
         } catch (error) {

@@ -1,8 +1,9 @@
 import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Readable } from "node:stream";
 import { Hono } from "hono";
-import { afterEach, beforeEach, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { listDirectory } from "@be/services/directoryListing.ts";
 import { createThumbnailRoutes } from "./thumbnails.ts";
 
@@ -35,6 +36,22 @@ it.each(["pdf", "PDF"])(
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(body);
   },
 );
+
+it("serves thumbnail headers without creating a stream for HEAD", async () => {
+  await writeFile(join(root, "sample.jpg"), body);
+  const toWeb = vi.spyOn(Readable, "toWeb");
+  try {
+    const response = await createThumbnailRoutes(root).request("/?path=sample.pdf", {
+      method: "HEAD",
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-length")).toBe(String(body.length));
+    expect(response.body).toBeNull();
+    expect(toWeb).not.toHaveBeenCalled();
+  } finally {
+    toWeb.mockRestore();
+  }
+});
 
 it.each(["", "?path=", "?path=a.jpg", "?path=a.pdf&path=b.pdf"])(
   "rejects invalid queries %s",
