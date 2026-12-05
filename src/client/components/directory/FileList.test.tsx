@@ -4,7 +4,11 @@ import { FileList } from "./FileList";
 
 it("shows the file count and names", () => {
   render(
-    <FileList files={[{ kind: "file", name: "日本語.pdf", path: "日本語.pdf", format: "pdf" }]} />,
+    <FileList
+      files={[
+        { kind: "file", name: "日本語.pdf", path: "日本語.pdf", format: "pdf", sizeBytes: 1250 },
+      ]}
+    />,
   );
   expect(screen.getByRole("region", { name: "Files 1" }).textContent).toContain("日本語.pdf");
 });
@@ -13,7 +17,13 @@ it("links PDFs to the file API and loads their thumbnails", () => {
   render(
     <FileList
       files={[
-        { kind: "file", name: "長い 日本語.PDF", path: "資料/長い 日本語.PDF", format: "pdf" },
+        {
+          kind: "file",
+          name: "長い 日本語.PDF",
+          path: "資料/長い 日本語.PDF",
+          format: "pdf",
+          sizeBytes: 1250,
+        },
       ]}
     />,
   );
@@ -31,7 +41,9 @@ it("links PDFs to the file API and loads their thumbnails", () => {
 it("preserves the PDF link and name when the thumbnail fails", () => {
   render(
     <FileList
-      files={[{ kind: "file", name: "missing.pdf", path: "missing.pdf", format: "pdf" }]}
+      files={[
+        { kind: "file", name: "missing.pdf", path: "missing.pdf", format: "pdf", sizeBytes: 1250 },
+      ]}
     />,
   );
   const link = screen.getByRole("link");
@@ -47,8 +59,8 @@ it("loads images from the file API without requesting WebM videos", () => {
   render(
     <FileList
       files={[
-        { kind: "file", name: "画像.png", path: "画像.png", format: "png" },
-        { kind: "file", name: "動画.webm", path: "動画.webm", format: "webm" },
+        { kind: "file", name: "画像.png", path: "画像.png", format: "png", sizeBytes: 1250 },
+        { kind: "file", name: "動画.webm", path: "動画.webm", format: "webm", sizeBytes: 1250 },
       ]}
     />,
   );
@@ -72,7 +84,15 @@ beforeEach(() => {
 it.each(["gif", "png", "jpeg", "webp"] as const)("opens and closes a %s image", (format) => {
   render(
     <FileList
-      files={[{ kind: "file", name: `画像.${format}`, path: `資料/画像.${format}`, format }]}
+      files={[
+        {
+          kind: "file",
+          name: `画像.${format}`,
+          path: `資料/画像.${format}`,
+          format,
+          sizeBytes: 1250,
+        },
+      ]}
     />,
   );
   expect(screen.getByRole("button", { name: `画像.${format}` }).textContent).toBe("");
@@ -88,7 +108,11 @@ it.each(["gif", "png", "jpeg", "webp"] as const)("opens and closes a %s image", 
 
 it("loads a video only while its viewer is open and closes on the dialog close event", () => {
   render(
-    <FileList files={[{ kind: "file", name: "動画.webm", path: "動画.webm", format: "webm" }]} />,
+    <FileList
+      files={[
+        { kind: "file", name: "動画.webm", path: "動画.webm", format: "webm", sizeBytes: 1250 },
+      ]}
+    />,
   );
   expect(document.querySelector("video")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "動画.webm" }));
@@ -104,11 +128,11 @@ it("navigates media in list order, skipping PDFs and stopping at both ends", () 
   render(
     <FileList
       files={[
-        { kind: "file", name: "a.png", path: "a.png", format: "png" },
-        { kind: "file", name: "b.pdf", path: "b.pdf", format: "pdf" },
-        { kind: "file", name: "c.webm", path: "c.webm", format: "webm" },
-        { kind: "file", name: "d.webm", path: "d.webm", format: "webm" },
-        { kind: "file", name: "e.gif", path: "e.gif", format: "gif" },
+        { kind: "file", name: "a.png", path: "a.png", format: "png", sizeBytes: 1250 },
+        { kind: "file", name: "b.pdf", path: "b.pdf", format: "pdf", sizeBytes: 1250 },
+        { kind: "file", name: "c.webm", path: "c.webm", format: "webm", sizeBytes: 1250 },
+        { kind: "file", name: "d.webm", path: "d.webm", format: "webm", sizeBytes: 1250 },
+        { kind: "file", name: "e.gif", path: "e.gif", format: "gif", sizeBytes: 1250 },
       ]}
     />,
   );
@@ -132,15 +156,15 @@ it("navigates media in list order, skipping PDFs and stopping at both ends", () 
 it("preloads the two nearest images on each side and reuses them when navigating", () => {
   const images = Array.from({ length: 7 }, (_, index) => {
     const name = `${index + 1}.png`;
-    return { kind: "file", name, path: name, format: "png" } as const;
+    return { kind: "file", name, path: name, format: "png", sizeBytes: 1250 } as const;
   });
   render(
     <FileList
       files={[
         ...images.slice(0, 2),
-        { kind: "file", name: "video.webm", path: "video.webm", format: "webm" },
+        { kind: "file", name: "video.webm", path: "video.webm", format: "webm", sizeBytes: 1250 },
         ...images.slice(2, 4),
-        { kind: "file", name: "book.pdf", path: "book.pdf", format: "pdf" },
+        { kind: "file", name: "book.pdf", path: "book.pdf", format: "pdf", sizeBytes: 1250 },
         ...images.slice(4),
       ]}
     />,

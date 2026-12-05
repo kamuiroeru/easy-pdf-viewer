@@ -70,7 +70,15 @@ describe("directory routes", () => {
     const path = "日本語/100% # & +.pdf";
     vi.mocked(fetch).mockResolvedValue(
       Response.json({
-        entries: [{ kind: "file", name: "book.pdf", path: `${path}/book.pdf`, format: "pdf" }],
+        entries: [
+          {
+            kind: "file",
+            name: "book.pdf",
+            path: `${path}/book.pdf`,
+            format: "pdf",
+            sizeBytes: 1250,
+          },
+        ],
       }),
     );
     renderDirectory(`/?${new URLSearchParams({ path })}`);
@@ -118,7 +126,13 @@ describe("directory routes", () => {
       Response.json({
         entries: [
           { kind: "directory", name: "次のフォルダ", path: `${path}/次のフォルダ` },
-          { kind: "file", name: "book.pdf", path: `${path}/book.pdf`, format: "pdf" },
+          {
+            kind: "file",
+            name: "book.pdf",
+            path: `${path}/book.pdf`,
+            format: "pdf",
+            sizeBytes: 1250,
+          },
         ],
       }),
     );
@@ -139,8 +153,8 @@ describe("directory routes", () => {
     vi.mocked(fetch).mockResolvedValue(
       Response.json({
         entries: [
-          { kind: "file", name: "Book.pdf", path: "Book.pdf", format: "pdf" },
-          { kind: "file", name: "Notes.pdf", path: "Notes.pdf", format: "pdf" },
+          { kind: "file", name: "Book.pdf", path: "Book.pdf", format: "pdf", sizeBytes: 1250 },
+          { kind: "file", name: "Notes.pdf", path: "Notes.pdf", format: "pdf", sizeBytes: 1250 },
         ],
       }),
     );
@@ -178,7 +192,15 @@ describe("directory routes", () => {
       const path = new URL(input as string, "http://localhost").searchParams.get("path");
       return Response.json({
         entries: path
-          ? [{ kind: "file", name: "Other.pdf", path: "Books/Other.pdf", format: "pdf" }]
+          ? [
+              {
+                kind: "file",
+                name: "Other.pdf",
+                path: "Books/Other.pdf",
+                format: "pdf",
+                sizeBytes: 1250,
+              },
+            ]
           : [{ kind: "directory", name: "Books", path: "Books" }],
       });
     });
