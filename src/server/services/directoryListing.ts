@@ -1,5 +1,5 @@
-import { readdir } from "node:fs/promises";
-import { extname, posix } from "node:path";
+import { lstat, readdir } from "node:fs/promises";
+import { extname, join, posix } from "node:path";
 import { env } from "@be/env.ts";
 import { pathFailure, type PathFailure } from "./pathFailures.ts";
 import { resolvePublicPath } from "./publicPaths.ts";
@@ -27,7 +27,17 @@ export async function listDirectory(
       entries.push({ ...base, kind: "directory" });
     } else if (entry.isFile()) {
       const format = fileFormats.get(extname(entry.name).toLowerCase());
-      if (format) entries.push({ ...base, kind: "file", format });
+      if (!format) continue;
+
+      try {
+        const stats = await lstat(join(directory, entry.name));
+        if (stats.isFile()) {
+          entries.push({ ...base, kind: "file", format, sizeBytes: stats.size });
+        }
+      } catch (error) {
+        if (error instanceof Error && "code" in error && error.code === "ENOENT") continue;
+        throw error;
+      }
     }
   }
   return entries.sort((a, b) => {

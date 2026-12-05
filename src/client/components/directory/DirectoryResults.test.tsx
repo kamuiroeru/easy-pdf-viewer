@@ -7,8 +7,8 @@ import { DirectoryResults } from "./DirectoryResults";
 const entries: DirectoryEntry[] = [
   { kind: "directory", name: "My BOOKS", path: "My BOOKS" },
   { kind: "directory", name: "写真", path: "写真" },
-  { kind: "file", name: "Handbook.pdf", path: "Handbook.pdf", format: "pdf" },
-  { kind: "file", name: "日本語.pdf", path: "日本語.pdf", format: "pdf" },
+  { kind: "file", name: "Handbook.pdf", path: "Handbook.pdf", format: "pdf", sizeBytes: 1250 },
+  { kind: "file", name: "日本語.pdf", path: "日本語.pdf", format: "pdf", sizeBytes: 1250 },
 ];
 
 function results(query: string, items = entries) {
@@ -26,9 +26,15 @@ describe("DirectoryResults", () => {
     };
     render(
       results("match", [
-        { kind: "file", name: "match-a.jpeg", path: "match-a.jpeg", format: "jpeg" },
-        { kind: "file", name: "other.png", path: "other.png", format: "png" },
-        { kind: "file", name: "match-b.gif", path: "match-b.gif", format: "gif" },
+        {
+          kind: "file",
+          name: "match-a.jpeg",
+          path: "match-a.jpeg",
+          format: "jpeg",
+          sizeBytes: 1250,
+        },
+        { kind: "file", name: "other.png", path: "other.png", format: "png", sizeBytes: 1250 },
+        { kind: "file", name: "match-b.gif", path: "match-b.gif", format: "gif", sizeBytes: 1250 },
       ]),
     );
     fireEvent.click(screen.getByRole("button", { name: "match-a.jpeg" }));
@@ -62,7 +68,13 @@ describe("DirectoryResults", () => {
   it("matches entry names rather than their parent path", () => {
     render(
       results("books", [
-        { kind: "file", name: "Other.pdf", path: "Books/Other.pdf", format: "pdf" },
+        {
+          kind: "file",
+          name: "Other.pdf",
+          path: "Books/Other.pdf",
+          format: "pdf",
+          sizeBytes: 1250,
+        },
       ]),
     );
     expect(screen.queryByText("Other.pdf")).toBeNull();
@@ -79,7 +91,7 @@ describe("DirectoryResults", () => {
     render(
       results(query, [
         { kind: "directory", name: folder, path: folder },
-        { kind: "file", name: file, path: file, format: "pdf" },
+        { kind: "file", name: file, path: file, format: "pdf", sizeBytes: 1250 },
         ...entries,
       ]),
     );

@@ -21,4 +21,7 @@ type EntryBase = {
 };
 
 export type DirectoryEntry = EntryBase &
-  ({ kind: typeof ENTRY_KIND.DIRECTORY } | { kind: typeof ENTRY_KIND.FILE; format: FileFormat });
+  (
+    | { kind: typeof ENTRY_KIND.DIRECTORY }
+    | { kind: typeof ENTRY_KIND.FILE; format: FileFormat; sizeBytes: number }
+  );

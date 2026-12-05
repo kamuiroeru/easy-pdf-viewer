@@ -33,7 +33,7 @@ it.each(["", "?path="])("lists root entries for %s", async (query) => {
   expect(await response.json()).toEqual({
     entries: [
       { name: "資料 空白", path: "資料 空白", kind: "directory" },
-      { name: "book.pdf", path: "book.pdf", kind: "file", format: "pdf" },
+      { name: "book.pdf", path: "book.pdf", kind: "file", format: "pdf", sizeBytes: 0 },
     ],
   });
 });
@@ -42,7 +42,9 @@ it("decodes a nested path once and returns relative unencoded paths", async () =
   const response = await request(`?path=${encodeURIComponent("資料 空白")}`);
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({
-    entries: [{ name: "100%.png", path: "資料 空白/100%.png", kind: "file", format: "png" }],
+    entries: [
+      { name: "100%.png", path: "資料 空白/100%.png", kind: "file", format: "png", sizeBytes: 0 },
+    ],
   });
   await mkdir(join(root, "%2e%2e"));
   expect(await (await request("?path=%252e%252e")).json()).toEqual({ entries: [] });

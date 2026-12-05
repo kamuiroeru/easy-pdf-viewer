@@ -6,6 +6,18 @@ import { useLazyPreviews } from "./useLazyPreviews";
 
 type FileEntry = Extract<DirectoryEntry, { kind: "file" }>;
 
+function formatFileSize(bytes: number): string {
+  if (bytes < 1000) return `${bytes} B`;
+
+  let size = bytes / 1000;
+  for (const unit of ["KB", "MB"]) {
+    const rounded = Math.round(size * 10) / 10;
+    if (rounded < 1000) return `${rounded} ${unit}`;
+    size /= 1000;
+  }
+  return `${Math.round(size * 10) / 10} GB`;
+}
+
 function getNearbyImages(media: readonly FileEntry[], selectedIndex: number): FileEntry[] {
   if (selectedIndex < 0) return [];
 
@@ -60,6 +72,7 @@ function FileCard(props: {
       </button>
     );
   }
+  const fileSize = formatFileSize(entry.sizeBytes);
   const content = (
     <>
       <span
@@ -82,7 +95,8 @@ function FileCard(props: {
         )}
       </span>
       <span className="min-w-0 py-2 text-xs leading-normal font-semibold [overflow-wrap:anywhere]">
-        {entry.name}
+        <span className="block">{entry.name}</span>
+        <span className="block text-[10px] font-normal text-[#9eafa3]">{fileSize}</span>
       </span>
     </>
   );
@@ -91,6 +105,8 @@ function FileCard(props: {
     <a
       className="flex h-full items-center gap-2 rounded-lg bg-[#20382a] pr-2 hover:bg-[#294735]"
       href={fileUrl}
+      aria-label={entry.name}
+      aria-description={fileSize}
       target="_blank"
       rel="noopener noreferrer"
     >
@@ -100,6 +116,7 @@ function FileCard(props: {
     <button
       className="flex h-full w-full items-center gap-2 rounded-lg bg-[#20382a] pr-2 text-left hover:bg-[#294735] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[#c3f5a0]"
       aria-label={entry.name}
+      aria-description={fileSize}
       onClick={() => onOpen(entry)}
     >
       {content}

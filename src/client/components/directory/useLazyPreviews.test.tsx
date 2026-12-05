@@ -4,8 +4,8 @@ import type { DirectoryEntry } from "@s/directory";
 import { FileList } from "./FileList";
 
 const files = [
-  { kind: "file", name: "book.pdf", path: "book.pdf", format: "pdf" },
-  { kind: "file", name: "photo.jpg", path: "photo.jpg", format: "jpeg" },
+  { kind: "file", name: "book.pdf", path: "book.pdf", format: "pdf", sizeBytes: 1250 },
+  { kind: "file", name: "photo.jpg", path: "photo.jpg", format: "jpeg", sizeBytes: 1250 },
 ] satisfies DirectoryEntry[];
 
 afterEach(() => vi.unstubAllGlobals());

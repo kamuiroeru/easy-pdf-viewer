@@ -36,7 +36,7 @@ it("returns all immediate folders and supported files in deterministic order", a
       ["f.jpeg", "jpeg"],
       ["g.WEBP", "webp"],
       ["z.JpEg", "jpeg"],
-    ].map(([name, format]) => ({ name, path: name, kind: "file", format })),
+    ].map(([name, format]) => ({ name, path: name, kind: "file", format, sizeBytes: 0 })),
   ]);
 });
 
@@ -45,7 +45,7 @@ it("returns root-relative unencoded paths and an empty list for empty directorie
   expect(await listDirectory("資料 空白", root)).toEqual([]);
   await writeFile(join(root, "資料 空白", "100%.pdf"), "");
   expect(await listDirectory("./資料 空白/", root)).toEqual([
-    { name: "100%.pdf", path: "資料 空白/100%.pdf", kind: "file", format: "pdf" },
+    { name: "100%.pdf", path: "資料 空白/100%.pdf", kind: "file", format: "pdf", sizeBytes: 0 },
   ]);
 });
 
@@ -62,7 +62,13 @@ it("omits symbolic links, including broken links and links outside the root", as
   ]);
   await writeFile(join(root, "folder", "inside.pdf"), "");
   expect(await listDirectory("linked-folder", root)).toEqual([
-    { name: "inside.pdf", path: "linked-folder/inside.pdf", kind: "file", format: "pdf" },
+    {
+      name: "inside.pdf",
+      path: "linked-folder/inside.pdf",
+      kind: "file",
+      format: "pdf",
+      sizeBytes: 0,
+    },
   ]);
   await expect(listDirectory("outside", root)).rejects.toMatchObject({ code: "FORBIDDEN" });
 });
