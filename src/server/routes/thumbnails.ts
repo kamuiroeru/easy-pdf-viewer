@@ -1,12 +1,12 @@
-import { FAILURE } from "@be/services/failures.ts";
-import { open, stat } from "node:fs/promises";
 import { extname } from "node:path";
-import { Readable } from "node:stream";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
 import { failureResponse, onError } from "@be/apiErrors.ts";
 import { env } from "@be/env.ts";
+import { thumbnailPathQuery } from "@be/http/pathQuery.ts";
+import { FAILURE } from "@be/services/failures.ts";
 import { resolvePublicPath } from "@be/services/publicPaths.ts";
+import { ReadableFile } from "@be/services/readableFile.ts";
 import { pathErrorResponse } from "./pathErrors.ts";
 
 /** GET /?path=<URL-encoded relative PDF path>. */
@@ -14,43 +14,23 @@ export function createThumbnailRoutes(root = env.EPV_THUMBNAIL_ROOT) {
   return new Hono().onError(onError).get(
     "/",
     validator("query", (query, c) => {
-      if (typeof query.path !== "string" || !/\.pdf$/i.test(query.path)) {
-        return failureResponse(c, FAILURE.INVALID_PATH);
-      }
-      return { path: query.path };
+      const path = thumbnailPathQuery(query.path);
+      return path === null ? failureResponse(c, FAILURE.INVALID_PATH) : { path };
     }),
     async (c) => {
       try {
-        const path = c.req.valid("query").path.replace(/\.pdf$/i, ".jpg");
-        const file = await resolvePublicPath(root, path);
-        if (extname(file).toLowerCase() !== ".jpg" || !(await stat(file)).isFile()) {
+        const file = await resolvePublicPath(root, c.req.valid("query").path);
+        if (extname(file).toLowerCase() !== ".jpg") {
           return failureResponse(c, FAILURE.FORBIDDEN);
         }
-        const handle = await open(file, "r");
-        try {
-          const info = await handle.stat();
-          if (!info.isFile()) {
-            await handle.close();
-            return failureResponse(c, FAILURE.FORBIDDEN);
-          }
+        const response = await ReadableFile.withFile(file, (reader) => {
           c.header("Content-Type", "image/jpeg");
-          c.header("Content-Length", String(info.size));
+          c.header("Content-Length", String(reader.size));
           c.header("X-Content-Type-Options", "nosniff");
-          // Hono dispatches HEAD through GET and discards the returned body.
-          if (c.req.raw.method === "HEAD" || info.size === 0) {
-            await handle.close();
-            return c.body(null, 200);
-          }
-          return c.body(
-            Readable.toWeb(
-              handle.createReadStream({ signal: c.req.raw.signal }),
-            ) as ReadableStream<Uint8Array>,
-            200,
-          );
-        } catch (error) {
-          await handle.close();
-          throw error;
-        }
+          const body = reader.body(c.req.raw);
+          return body ? c.body(body, 200) : c.body(null, 200);
+        });
+        return response ?? failureResponse(c, FAILURE.FORBIDDEN);
       } catch (error) {
         return pathErrorResponse(c, error, "file");
       }
