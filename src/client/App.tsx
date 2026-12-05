@@ -1,4 +1,5 @@
-import { useDeferredValue, useEffect, useState } from "react";
+import { LogOut, Menu, RotateCw } from "lucide-react";
+import { useDeferredValue, useEffect, useId, useRef, useState } from "react";
 import { Link, ScrollRestoration, useFetcher, useLoaderData, useNavigation } from "react-router";
 import type { logoutAction } from "./auth";
 import type { directoryLoader } from "./router";
@@ -42,9 +43,26 @@ function Directory(props: Awaited<ReturnType<typeof directoryLoader>>) {
   const { path, entries, authenticated } = props;
   const navigation = useNavigation();
   const logout = useFetcher<typeof logoutAction>();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuId = useId();
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const deferredQuery = useDeferredValue(searchQuery);
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+
+    function closeOnOutsidePress(event: PointerEvent): void {
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
+        setIsMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsidePress);
+    return () => document.removeEventListener("pointerdown", closeOnOutsidePress);
+  }, [isMenuOpen]);
 
   useEffect(() => {
     if (query === searchQuery) return;
@@ -68,19 +86,59 @@ function Directory(props: Awaited<ReturnType<typeof directoryLoader>>) {
         onQueryChange={handleQueryChange}
         actions={
           authenticated && (
-            <logout.Form
-              method="post"
-              action={`/logout?${new URLSearchParams({ path })}`}
-              className="shrink-0"
+            <div
+              ref={menuRef}
+              className="relative shrink-0"
+              onBlur={(event) => {
+                if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+                  setIsMenuOpen(false);
+                }
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== "Escape" || !isMenuOpen) return;
+                event.preventDefault();
+                setIsMenuOpen(false);
+                menuButtonRef.current?.focus();
+              }}
             >
               <button
-                type="submit"
-                disabled={logout.state !== "idle"}
-                className="min-h-11 cursor-pointer rounded-md px-2 text-xs text-[#c0d0c2] focus-visible:outline-2 focus-visible:outline-[#c3f5a0] enabled:hover:bg-white/10 disabled:cursor-wait disabled:opacity-70"
+                ref={menuButtonRef}
+                type="button"
+                aria-label="メニュー"
+                aria-expanded={isMenuOpen}
+                aria-controls={menuId}
+                className="grid size-11 cursor-pointer place-items-center rounded-md text-[#c0d0c2] hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[#c3f5a0] aria-expanded:bg-white/10"
+                onClick={() => setIsMenuOpen((open) => !open)}
               >
-                {logout.state === "idle" ? "ログアウト" : "ログアウト中…"}
+                <Menu className="size-5" aria-hidden="true" />
               </button>
-            </logout.Form>
+              <div
+                id={menuId}
+                hidden={!isMenuOpen}
+                className="absolute top-full right-0 mt-1 w-44 rounded-lg border border-[#52685a] bg-[#1a2a21] p-1.5 shadow-lg"
+              >
+                <logout.Form method="post" action={`/logout?${new URLSearchParams({ path })}`}>
+                  <button
+                    type="submit"
+                    disabled={logout.state !== "idle"}
+                    className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-md px-3 text-sm text-red-300 focus-visible:outline-2 focus-visible:outline-[#c3f5a0] enabled:hover:bg-white/10 disabled:cursor-wait disabled:opacity-70"
+                  >
+                    <LogOut className="size-4 shrink-0" aria-hidden="true" />
+                    {logout.state === "idle" ? "ログアウト" : "ログアウト中…"}
+                  </button>
+                </logout.Form>
+                <hr className="mx-2 my-1.5 border-[#52685a]" />
+                <button
+                  type="button"
+                  disabled={logout.state !== "idle"}
+                  className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-md px-3 text-sm focus-visible:outline-2 focus-visible:outline-[#c3f5a0] enabled:hover:bg-white/10 disabled:cursor-wait disabled:opacity-70"
+                  onClick={() => window.location.reload()}
+                >
+                  <RotateCw className="size-4 shrink-0" aria-hidden="true" />
+                  再読み込み
+                </button>
+              </div>
+            </div>
           )
         }
       />

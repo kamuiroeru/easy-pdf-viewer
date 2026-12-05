@@ -48,6 +48,9 @@ describe("directory routes", () => {
     await user.type(password, "correct");
     await user.click(screen.getByRole("button", { name: "ログイン" }));
     expect(await screen.findByRole("heading", { name: `/${path}` })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "ログアウト" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "メニュー" }));
+    expect(screen.getByRole("button", { name: "再読み込み" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "ログアウト" }));
     expect(await screen.findByRole("heading", { name: "ログイン" })).toBeTruthy();
     expect(new URLSearchParams(router.state.location.search).get("path")).toBe(path);
