@@ -6,6 +6,7 @@
 ## Research and verification
 
 - The primary agent must delegate research, investigations, and verification to a `gpt-6.1-terra` sub-agent before starting that work. The delegated sub-agent performs the work directly and reports its findings to the primary agent.
+- Add dependency overrides only if an install without the override exposes a concrete problem in the resolved dependencies or their behavior.
 
 ## Pull requests
 
