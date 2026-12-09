@@ -2,9 +2,10 @@ import { mkdtempDisposable, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { hashPassword } from "better-auth/crypto";
-import { expect, it } from "vite-plus/test";
+import { expect, it, vi } from "vite-plus/test";
+import * as directoryListing from "@be/services/directoryListing.ts";
 import { AUTH_SIGN_IN_PATH, AUTH_SIGN_OUT_PATH, AUTHENTICATED_HEADER } from "@s/auth.ts";
-import { createServerApp, isClientRoute } from "./application.ts";
+import { createServerApp, isClientRoute } from "./serverApp.ts";
 
 it.each([
   ["/", true],
@@ -18,10 +19,24 @@ it.each([
   expect(isClientRoute(path)).toBe(expected);
 });
 
-it("hosts the client and serves API requests after sign-in", async () => {
+it.each(["/api", "/api/missing", "/folders/nested"])(
+  "returns a JSON 404 in development for %s",
+  async (path) => {
+    const server = createServerApp("dev", undefined, {});
+    const response = await server.request(path);
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({
+      error: { code: "ROUTE_NOT_FOUND", message: "ルートが見つかりません" },
+    });
+  },
+);
+
+it("hosts the client and handles API requests after sign-in in production", async () => {
   await using client = await mkdtempDisposable(join(tmpdir(), "easy-pdf-viewer-"));
   const html = "<!doctype html><h1>PDF Viewer</h1>";
   await writeFile(join(client.path, "index.html"), html);
+  await writeFile(join(client.path, "asset.js"), "export {};");
 
   const origin = "https://epv.example.test";
   const password = "password-for-tests";
@@ -34,6 +49,10 @@ it("hosts the client and serves API requests after sign-in", async () => {
   const clientResponse = await server.request("/folders/nested");
   expect(clientResponse.status).toBe(200);
   expect(await clientResponse.text()).toBe(html);
+
+  const asset = await server.request("/asset.js");
+  expect(asset.status).toBe(200);
+  expect(await asset.text()).toBe("export {};");
 
   const login = await server.request(AUTH_SIGN_IN_PATH, {
     method: "POST",
@@ -54,6 +73,26 @@ it("hosts the client and serves API requests after sign-in", async () => {
   expect(response.status).toBe(200);
   expect(response.headers.get(AUTHENTICATED_HEADER)).toBe("1");
   expect(await response.json()).toEqual({ message: "Hello from Hono!" });
+
+  for (const path of ["/api", "/api/missing", "/assets/missing"]) {
+    const missing = await server.request(path, { headers });
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toEqual({
+      error: { code: "ROUTE_NOT_FOUND", message: "ルートが見つかりません" },
+    });
+  }
+
+  using failure = vi
+    .spyOn(directoryListing, "listDirectoryResult")
+    .mockRejectedValueOnce(new Error("private"));
+  using log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const failed = await server.request("/api/directories", { headers });
+  expect(failed.status).toBe(500);
+  expect(await failed.json()).toEqual({
+    error: { code: "INTERNAL_ERROR", message: "サーバーでエラーが起きました" },
+  });
+  expect(failure).toHaveBeenCalledOnce();
+  expect(log).toHaveBeenCalledOnce();
 
   const logout = await server.request(AUTH_SIGN_OUT_PATH, {
     method: "POST",

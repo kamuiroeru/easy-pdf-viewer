@@ -1,7 +1,7 @@
 import { extname } from "node:path";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
-import { failureResponse, onError } from "@be/apiErrors.ts";
+import { failureResponse } from "@be/apiErrors.ts";
 import { env } from "@be/env.ts";
 import { thumbnailPathQuery } from "@be/http/pathQuery.ts";
 import { FAILURE } from "@be/services/failures.ts";
@@ -15,7 +15,7 @@ function matchesThumbnailETag(header: string | undefined, tag: string): boolean 
 
 /** GET /?path=<URL-encoded relative PDF path>. */
 export function createThumbnailRoutes(root = env.EPV_THUMBNAIL_ROOT) {
-  return new Hono().onError(onError).get(
+  return new Hono().get(
     "/",
     validator("query", (query, c) => {
       const path = thumbnailPathQuery(query.path);

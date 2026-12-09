@@ -1,13 +1,13 @@
 import { Hono } from "hono";
 import { validator } from "hono/validator";
-import { failureResponse, onError } from "@be/apiErrors.ts";
+import { failureResponse } from "@be/apiErrors.ts";
 import { directoryPathQuery } from "@be/http/pathQuery.ts";
 import { listDirectoryResult } from "@be/services/directoryListing.ts";
 import { FAILURE } from "@be/services/failures.ts";
 
 /** GET /?path=<URL-encoded relative path>; omitted or empty path selects the root. */
 export function createDirectoryRoutes(root?: string) {
-  return new Hono().onError(onError).get(
+  return new Hono().get(
     "/",
     validator("query", (query, c) => {
       const path = directoryPathQuery(query.path);
