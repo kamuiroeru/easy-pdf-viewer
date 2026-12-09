@@ -153,6 +153,36 @@ it("navigates media in list order, skipping PDFs and stopping at both ends", () 
   expect(screen.getByRole("dialog", { name: "d.webm" })).toBeTruthy();
 });
 
+it("navigates images on horizontal swipes and ignores vertical swipes and taps", () => {
+  render(
+    <FileList
+      files={[
+        { kind: "file", name: "a.png", path: "a.png", format: "png", sizeBytes: 1250 },
+        { kind: "file", name: "b.png", path: "b.png", format: "png", sizeBytes: 1250 },
+      ]}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "a.png" }));
+
+  function swipe(dx: number, dy: number): void {
+    const image = screen.getByRole("img", { name: /^[ab]\.png$/ });
+    fireEvent.touchStart(image, { touches: [{ clientX: 100, clientY: 100 }] });
+    fireEvent.touchEnd(image, {
+      touches: [],
+      changedTouches: [{ clientX: 100 + dx, clientY: 100 + dy }],
+    });
+  }
+
+  swipe(-8, 0);
+  swipe(-60, 80);
+  swipe(80, 0);
+  expect(screen.getByRole("dialog", { name: "a.png" })).toBeTruthy();
+  swipe(-80, 0);
+  expect(screen.getByRole("dialog", { name: "b.png" })).toBeTruthy();
+  swipe(80, 0);
+  expect(screen.getByRole("dialog", { name: "a.png" })).toBeTruthy();
+});
+
 it("preloads the two nearest images on each side and reuses them when navigating", () => {
   const images = Array.from({ length: 7 }, (_, index) => {
     const name = `${index + 1}.png`;

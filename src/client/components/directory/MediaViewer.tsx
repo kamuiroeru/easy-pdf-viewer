@@ -1,9 +1,10 @@
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type TouchEvent } from "react";
 import { FILE_FORMAT, type DirectoryEntry } from "@s/directory";
 
 const navigationButtonClassName =
   "grid size-9 place-items-center rounded-md hover:enabled:bg-white/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#c3f5a0] active:enabled:scale-97 disabled:opacity-40 pointer-coarse:size-11";
+const MIN_SWIPE_DISTANCE_PX = 48;
 
 export function MediaViewer(props: {
   entry: Extract<DirectoryEntry, { kind: "file" }>;
@@ -14,12 +15,38 @@ export function MediaViewer(props: {
 }) {
   const { entry, nearbyImages, onClose, onPrevious, onNext } = props;
   const dialog = useRef<HTMLDialogElement>(null);
+  const swipeStart = useRef<{ x: number; y: number; path: string } | null>(null);
   const isVideo = entry.format === FILE_FORMAT.WEBM;
   const images = isVideo ? nearbyImages : [entry, ...nearbyImages];
 
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
+
+  function handleTouchStart(event: TouchEvent<HTMLDivElement>): void {
+    const touch = event.touches[0];
+    swipeStart.current =
+      !isVideo && event.touches.length === 1 && touch
+        ? { x: touch.clientX, y: touch.clientY, path: entry.path }
+        : null;
+  }
+
+  function handleTouchEnd(event: TouchEvent<HTMLDivElement>): void {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    const touch = event.changedTouches[0];
+    if (!start || start.path !== entry.path || !touch || event.touches.length !== 0) return;
+
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < MIN_SWIPE_DISTANCE_PX || Math.abs(dx) <= Math.abs(dy)) return;
+
+    if (dx < 0) {
+      onNext?.();
+    } else {
+      onPrevious?.();
+    }
+  }
 
   return (
     <dialog
@@ -41,7 +68,14 @@ export function MediaViewer(props: {
         </button>
       </div>
       <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto]">
-        <div className="col-start-1 row-start-1 min-h-0">
+        <div
+          className={`col-start-1 row-start-1 min-h-0 ${isVideo ? "" : "touch-pan-y touch-pinch-zoom"}`}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+          onTouchCancel={() => {
+            swipeStart.current = null;
+          }}
+        >
           {images.map((image) => {
             const isCurrent = image.path === entry.path;
             return (
