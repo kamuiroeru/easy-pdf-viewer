@@ -9,6 +9,10 @@ import { resolvePublicPath } from "@be/services/publicPaths.ts";
 import { ReadableFile } from "@be/services/readableFile.ts";
 import { pathErrorResponse } from "./pathErrors.ts";
 
+function matchesThumbnailETag(header: string | undefined, tag: string): boolean {
+  return header === "*" || (header?.match(/"[^"]*"/g)?.includes(tag) ?? false);
+}
+
 /** GET /?path=<URL-encoded relative PDF path>. */
 export function createThumbnailRoutes(root = env.EPV_THUMBNAIL_ROOT) {
   return new Hono().onError(onError).get(
@@ -23,12 +27,20 @@ export function createThumbnailRoutes(root = env.EPV_THUMBNAIL_ROOT) {
         if (extname(file).toLowerCase() !== ".jpg") {
           return failureResponse(c, FAILURE.FORBIDDEN);
         }
-        const response = await ReadableFile.withFile(file, (reader) => {
-          c.header("Content-Type", "image/jpeg");
-          c.header("Content-Length", String(reader.size));
-          c.header("X-Content-Type-Options", "nosniff");
+        const response = await ReadableFile.withFile(file, (reader, info) => {
+          const tag = `"${[info.dev, info.ino, info.size, info.mtimeMs, info.ctimeMs].join("-")}"`;
+          const headers = { ETag: `W/${tag}`, "Cache-Control": "private, no-cache" };
+          if (matchesThumbnailETag(c.req.header("If-None-Match"), tag)) {
+            return c.body(null, 304, headers);
+          }
+          const imageHeaders = {
+            ...headers,
+            "Content-Type": "image/jpeg",
+            "Content-Length": String(reader.size),
+            "X-Content-Type-Options": "nosniff",
+          };
           const body = reader.body(c.req.raw);
-          return body ? c.body(body, 200) : c.body(null, 200);
+          return body ? c.body(body, 200, imageHeaders) : c.body(null, 200, imageHeaders);
         });
         return response ?? failureResponse(c, FAILURE.FORBIDDEN);
       } catch (error) {
