@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { validator } from "hono/validator";
-import { failureResponse, onError } from "@be/apiErrors.ts";
+import { failureResponse } from "@be/apiErrors.ts";
 import { env } from "@be/env.ts";
 import { fileResponse } from "@be/http/fileResponse.ts";
 import { filePathQuery } from "@be/http/pathQuery.ts";
@@ -12,7 +12,7 @@ import { pathErrorResponse } from "./pathErrors.ts";
 
 /** GET /?path=<URL-encoded relative file path>. */
 export function createFileRoutes(root = env.EPV_CONTENT_ROOT) {
-  return new Hono().onError(onError).get(
+  return new Hono().get(
     "/",
     validator("query", (query, c) => {
       const path = filePathQuery(query.path);

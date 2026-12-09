@@ -3,8 +3,8 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { SessionAuth } from "@be/http/sessionAuth.ts";
 import { sessionAuthSettings, type AuthEnvInput } from "@be/http/sessionAuthSettings.ts";
-import { app } from "./app.ts";
 import { notFound, onError } from "./apiErrors.ts";
+import { apiRoutes } from "./apiRoutes.ts";
 import { env } from "./env.ts";
 
 export function createServerApp(
@@ -15,7 +15,7 @@ export function createServerApp(
   const server = new Hono().onError(onError).notFound(notFound);
   const auth = sessionAuthSettings(appEnv, authEnv);
   if (auth) new SessionAuth(auth).register(server);
-  server.route("/", app);
+  server.route("/", apiRoutes);
   if (appEnv !== "prod") return server;
 
   return registerClientHosting(server, clientRoot);

@@ -1,5 +1,5 @@
 import { serve } from "@hono/node-server";
-import { createServerApp } from "./application.ts";
+import { createServerApp } from "./serverApp.ts";
 import { validatePublicRoots } from "@be/services/publicPaths.ts";
 import { env } from "./env.ts";
 

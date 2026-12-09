@@ -1,9 +1,11 @@
 import { hc } from "hono/client";
 import { describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
-import { app } from "@be/app.ts";
+import type { ApiRoutesType } from "@be/apiRoutes.ts";
+import { createServerApp } from "@be/serverApp.ts";
 import type { DirectoryEntry } from "@s/directory.ts";
-import type { AppType } from "@be/app.ts";
 import type { DirectoryErrorResponse, DirectoryResponse, HelloResponse } from "./api.ts";
+
+const server = createServerApp("dev", undefined, {});
 
 it("exposes directory errors without the successful response body", () => {
   expectTypeOf<DirectoryErrorResponse>().toEqualTypeOf<
@@ -18,8 +20,8 @@ it("exposes directory errors without the successful response body", () => {
 
 describe("Hono RPC", () => {
   it("infers the server response type on the client", async () => {
-    const client = hc<AppType>("http://localhost", {
-      fetch: (input: RequestInfo | URL, init?: RequestInit) => app.request(input, init),
+    const client = hc<ApiRoutesType>("http://localhost", {
+      fetch: (input: RequestInfo | URL, init?: RequestInit) => server.request(input, init),
     });
     const response = await client.api.hello.$get();
     expect(response.status).toBe(200);
@@ -34,7 +36,7 @@ describe("Hono RPC", () => {
 });
 
 it("exposes typed directory requests and responses through RPC", () => {
-  const client = hc<AppType>("http://localhost");
+  const client = hc<ApiRoutesType>("http://localhost");
   expectTypeOf<DirectoryResponse>().toExtend<{ entries: DirectoryEntry[] }>();
   expectTypeOf<{ entries: DirectoryEntry[] }>().toExtend<DirectoryResponse>();
   expectTypeOf(client.api.directories.$get).parameter(0).toExtend<{
@@ -43,8 +45,8 @@ it("exposes typed directory requests and responses through RPC", () => {
 });
 
 it("preserves each error body and narrows RPC responses by HTTP status", async () => {
-  const client = hc<AppType>("http://localhost", {
-    fetch: (input: RequestInfo | URL, init?: RequestInit) => app.request(input, init),
+  const client = hc<ApiRoutesType>("http://localhost", {
+    fetch: (input: RequestInfo | URL, init?: RequestInit) => server.request(input, init),
   });
   const response = await client.api.directories.$get({ query: { path: ["a", "b"] } });
   expect(response.status).toBe(400);
@@ -95,8 +97,8 @@ it("exposes unexpected directory failures as a typed 500 response", async () => 
   const failure = vi.spyOn(service, "listDirectoryResult").mockRejectedValue(new Error("private"));
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    const client = hc<AppType>("http://localhost", {
-      fetch: (input: RequestInfo | URL, init?: RequestInit) => app.request(input, init),
+    const client = hc<ApiRoutesType>("http://localhost", {
+      fetch: (input: RequestInfo | URL, init?: RequestInit) => server.request(input, init),
     });
     const response = await client.api.directories.$get({ query: { path: "" } });
     expect(response.status).toBe(500);
