@@ -1,4 +1,4 @@
-import type { ReadStream } from "node:fs";
+import type { ReadStream, Stats } from "node:fs";
 import { open, stat, type FileHandle } from "node:fs/promises";
 import { Readable } from "node:stream";
 
@@ -14,7 +14,7 @@ export class ReadableFile {
 
   static async withFile<T>(
     path: string,
-    respond: (file: ReadableFile) => T,
+    respond: (file: ReadableFile, info: Stats) => T,
   ): Promise<T | undefined> {
     if (!(await stat(path)).isFile()) return;
 
@@ -26,7 +26,7 @@ export class ReadableFile {
       if (!info.isFile()) return;
 
       file = new ReadableFile(handle, info.size);
-      const response = respond(file);
+      const response = respond(file, info);
       streamOwnsHandle = file.stream !== undefined;
       return response;
     } finally {
