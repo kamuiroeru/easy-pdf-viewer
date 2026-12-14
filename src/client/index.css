@@ -29,6 +29,10 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  :root:has(.image-viewer:modal) {
+    overflow: hidden;
+  }
+
   body {
     margin: 0;
   }

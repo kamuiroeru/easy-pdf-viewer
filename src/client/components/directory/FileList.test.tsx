@@ -153,7 +153,7 @@ it("navigates media in list order, skipping PDFs and stopping at both ends", () 
   expect(screen.getByRole("dialog", { name: "d.webm" })).toBeTruthy();
 });
 
-it("navigates images on horizontal swipes and ignores vertical swipes and taps", () => {
+it("navigates images on horizontal swipes and closes on a downward swipe", () => {
   render(
     <FileList
       files={[
@@ -173,14 +173,19 @@ it("navigates images on horizontal swipes and ignores vertical swipes and taps",
     });
   }
 
+  swipe(0, 0);
   swipe(-8, 0);
-  swipe(-60, 80);
+  swipe(0, 47);
+  swipe(-60, -80);
+  swipe(60, 60);
   swipe(80, 0);
   expect(screen.getByRole("dialog", { name: "a.png" })).toBeTruthy();
   swipe(-80, 0);
   expect(screen.getByRole("dialog", { name: "b.png" })).toBeTruthy();
   swipe(80, 0);
   expect(screen.getByRole("dialog", { name: "a.png" })).toBeTruthy();
+  swipe(-60, 80);
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 it("preloads the two nearest images on each side and reuses them when navigating", () => {
