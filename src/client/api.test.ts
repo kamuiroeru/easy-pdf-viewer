@@ -5,7 +5,7 @@ import { createServerApp } from "@be/serverApp.ts";
 import type { DirectoryEntry } from "@s/directory.ts";
 import type { DirectoryErrorResponse, DirectoryResponse, HelloResponse } from "./api.ts";
 
-const server = createServerApp("dev", undefined, {});
+const server = createServerApp({ appEnv: "dev", authEnv: {} });
 
 it("exposes directory errors without the successful response body", () => {
   expectTypeOf<DirectoryErrorResponse>().toEqualTypeOf<
