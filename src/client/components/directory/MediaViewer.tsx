@@ -39,7 +39,12 @@ export function MediaViewer(props: {
 
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
-    if (Math.abs(dx) < MIN_SWIPE_DISTANCE_PX || Math.abs(dx) <= Math.abs(dy)) return;
+    const horizontalDistance = Math.abs(dx);
+    if (dy >= MIN_SWIPE_DISTANCE_PX && dy > horizontalDistance) {
+      dialog.current?.close();
+      return;
+    }
+    if (horizontalDistance < MIN_SWIPE_DISTANCE_PX || horizontalDistance <= Math.abs(dy)) return;
 
     if (dx < 0) {
       onNext?.();
@@ -53,7 +58,7 @@ export function MediaViewer(props: {
       ref={dialog}
       onClose={onClose}
       aria-label={entry.name}
-      className="m-auto h-[calc(100dvh-1rem)] max-h-none w-[calc(100%-1rem)] max-w-none grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-xl bg-[#101713] text-[#edf3ef] backdrop:bg-black/80 open:grid"
+      className={`m-auto h-[calc(100dvh-1rem)] max-h-none w-[calc(100%-1rem)] max-w-none grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-xl bg-[#101713] text-[#edf3ef] backdrop:bg-black/80 open:grid ${isVideo ? "" : "image-viewer"}`}
     >
       <div className="flex items-center justify-between gap-2 py-0.5 pr-1 pl-3">
         <h2 className="truncate text-xs" title={entry.name}>
@@ -69,7 +74,7 @@ export function MediaViewer(props: {
       </div>
       <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto]">
         <div
-          className={`col-start-1 row-start-1 min-h-0 ${isVideo ? "" : "touch-pan-y touch-pinch-zoom"}`}
+          className={`col-start-1 row-start-1 min-h-0 ${isVideo ? "" : "touch-pinch-zoom"}`}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
           onTouchCancel={() => {
