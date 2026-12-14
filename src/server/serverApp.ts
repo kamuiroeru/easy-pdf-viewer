@@ -1,5 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { serveStatic } from "@hono/node-server/serve-static";
+import { httpInstrumentationMiddleware } from "@hono/otel";
+import type { MeterProvider } from "@opentelemetry/sdk-metrics";
 import { Hono } from "hono";
 import { SessionAuth } from "@be/http/sessionAuth.ts";
 import { sessionAuthSettings, type AuthEnvInput } from "@be/http/sessionAuthSettings.ts";
@@ -7,12 +9,23 @@ import { notFound, onError } from "./apiErrors.ts";
 import { apiRoutes } from "./apiRoutes.ts";
 import { env } from "./env.ts";
 
-export function createServerApp(
+type ServerAppOptions = {
+  appEnv?: typeof env.EPV_APP_ENV;
+  clientRoot?: string;
+  authEnv?: AuthEnvInput;
+  meterProvider?: MeterProvider;
+};
+
+export function createServerApp({
   appEnv = env.EPV_APP_ENV,
   clientRoot = fileURLToPath(new URL("../../dist/client/", import.meta.url)),
-  authEnv: AuthEnvInput = env,
-): Hono {
+  authEnv = env,
+  meterProvider,
+}: ServerAppOptions = {}): Hono {
   const server = new Hono().onError(onError).notFound(notFound);
+  if (meterProvider) {
+    server.use(httpInstrumentationMiddleware({ meterProvider, disableTracing: true }));
+  }
   const auth = sessionAuthSettings(appEnv, authEnv);
   if (auth) new SessionAuth(auth).register(server);
   server.route("/", apiRoutes);

@@ -14,6 +14,8 @@
 
 ## Shared coding rules
 
+Before implementing a common framework feature, check the framework's built-in APIs, existing dependencies, and official integrations. Use an existing implementation when it meets the requirements, and write custom code for the gaps. For example, use `@hono/otel` for standard Hono HTTP metrics and keep application code focused on configuring and exporting telemetry.
+
 Before creating or editing files, read and follow the rules for the applicable file type:
 
 - `.ts` / `.tsx`:

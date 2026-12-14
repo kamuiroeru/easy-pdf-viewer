@@ -9,6 +9,7 @@ export const envSchema = networkEnvSchema.extend({
   EPV_AUTH_PASSWORD_HASH: z.string().optional(),
   EPV_CONTENT_ROOT: z.string().min(1),
   EPV_THUMBNAIL_ROOT: z.string().min(1),
+  OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
 });
 
 export const env = envSchema.parse(process.env);

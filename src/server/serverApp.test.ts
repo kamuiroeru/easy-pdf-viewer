@@ -1,6 +1,12 @@
 import { mkdtempDisposable, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+  AggregationTemporality,
+  InMemoryMetricExporter,
+  MeterProvider,
+  PeriodicExportingMetricReader,
+} from "@opentelemetry/sdk-metrics";
 import { hashPassword } from "better-auth/crypto";
 import { expect, it, vi } from "vite-plus/test";
 import * as directoryListing from "@be/services/directoryListing.ts";
@@ -22,7 +28,7 @@ it.each([
 it.each(["/api", "/api/missing", "/folders/nested"])(
   "returns a JSON 404 in development for %s",
   async (path) => {
-    const server = createServerApp("dev", undefined, {});
+    const server = createServerApp({ appEnv: "dev", authEnv: {} });
     const response = await server.request(path);
 
     expect(response.status).toBe(404);
@@ -32,6 +38,31 @@ it.each(["/api", "/api/missing", "/folders/nested"])(
   },
 );
 
+it("records request duration with the original HTTP method and response status", async () => {
+  const exporter = new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE);
+  const meterProvider = new MeterProvider({
+    readers: [new PeriodicExportingMetricReader({ exporter })],
+  });
+  const server = createServerApp({ appEnv: "dev", authEnv: {}, meterProvider });
+
+  try {
+    await server.request("/api/hello", { method: "HEAD" });
+    await server.request("/api/missing");
+    await meterProvider.forceFlush();
+
+    const metrics = exporter.getMetrics()[0]?.scopeMetrics[0]?.metrics;
+    const duration = metrics?.find(
+      (metric) => metric.descriptor.name === "http.server.request.duration",
+    );
+    expect(duration?.dataPoints.map(({ attributes }) => attributes)).toEqual([
+      expect.objectContaining({ "http.request.method": "HEAD", "http.response.status_code": 200 }),
+      expect.objectContaining({ "http.request.method": "GET", "http.response.status_code": 404 }),
+    ]);
+  } finally {
+    await meterProvider.shutdown();
+  }
+});
+
 it("hosts the client and handles API requests after sign-in in production", async () => {
   await using client = await mkdtempDisposable(join(tmpdir(), "easy-pdf-viewer-"));
   const html = "<!doctype html><h1>PDF Viewer</h1>";
@@ -40,10 +71,14 @@ it("hosts the client and handles API requests after sign-in in production", asyn
 
   const origin = "https://epv.example.test";
   const password = "password-for-tests";
-  const server = createServerApp("prod", client.path, {
-    EPV_AUTH_ORIGIN: origin,
-    EPV_AUTH_USERNAME: "alice",
-    EPV_AUTH_PASSWORD_HASH: await hashPassword(password),
+  const server = createServerApp({
+    appEnv: "prod",
+    clientRoot: client.path,
+    authEnv: {
+      EPV_AUTH_ORIGIN: origin,
+      EPV_AUTH_USERNAME: "alice",
+      EPV_AUTH_PASSWORD_HASH: await hashPassword(password),
+    },
   });
 
   const clientResponse = await server.request("/folders/nested");
