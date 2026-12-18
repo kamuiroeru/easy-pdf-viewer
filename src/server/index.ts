@@ -6,6 +6,8 @@ import { createServerApp } from "./serverApp.ts";
 import { validatePublicRoots } from "@be/services/publicPaths.ts";
 import { env } from "./env.ts";
 
+console.info(`Node.js version: ${process.version}`);
+
 await validatePublicRoots();
 
 const metricsEndpoint = env.OTEL_EXPORTER_OTLP_METRICS_ENDPOINT;
