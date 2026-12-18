@@ -1,0 +1,14 @@
+[Unit]
+Description=Easy PDF Viewer
+After=network.target
+
+[Service]
+Type=simple
+User=${EPV_SERVICE_USER}
+WorkingDirectory="${EPV_PROJECT_DIR}"
+Environment=EPV_APP_ENV=prod
+ExecStart="${EPV_NODE_PATH}" --env-file=.env --import ./scripts/register-aliases.js src/server/index.ts
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
