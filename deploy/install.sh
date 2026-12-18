@@ -6,7 +6,7 @@ cd "$deploy_dir/.."
 
 export EPV_PROJECT_DIR="$PWD"
 export EPV_SERVICE_USER="$(id -un)"
-export EPV_NODE_PATH="$(node -p 'process.execPath')"
+export EPV_NODE_PATH="$(vp env exec node -p 'process.execPath')"
 
 service_name=easy-pdf-viewer.service
 mkdir -p "$deploy_dir/out"
