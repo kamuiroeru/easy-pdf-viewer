@@ -29,7 +29,7 @@ const serverPort =
   env.EPV_APP_ENV === "dev" ? (env.EPV_DEV_API_PORT ?? 3000) : (env.EPV_PORT ?? 3000);
 
 const server = serve({ fetch: app.fetch, hostname, port: serverPort }, (info) => {
-  console.log(`Server listening on ${hostname}:${info.port}`);
+  console.info(`Server listening on ${hostname}:${info.port}`);
 });
 
 if (meterProvider) {
