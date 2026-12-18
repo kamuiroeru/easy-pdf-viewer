@@ -1,4 +1,4 @@
-import { Download, LoaderCircle } from "lucide-react";
+import { Download, LoaderCircle, Maximize, Minus, Plus, MoveHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
@@ -7,7 +7,7 @@ import {
   getDocument,
   PasswordResponses,
 } from "pdfjs-dist";
-import type { PDFPageView } from "pdfjs-dist/web/pdf_viewer.mjs";
+import type { PDFPageView, PDFViewer as PdfJsViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import "pdfjs-dist/web/pdf_viewer.css";
 import { directoryUrl } from "@fe/components/directory/directoryUrl";
@@ -24,6 +24,8 @@ function PdfViewer(props: { path: string }) {
   const { path } = props;
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<HTMLDivElement>(null);
+  const viewerApiRef = useRef<PdfJsViewer | null>(null);
+  const [zoom, setZoom] = useState<{ scale: number; presetValue?: string } | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -82,13 +84,16 @@ function PdfViewer(props: { path: string }) {
         };
         const viewer = new PDFViewer(options);
         linkService.setViewer(viewer);
+        viewerApiRef.current = viewer;
         const resizeObserver = new ResizeObserver(() => {
-          if (viewer.pagesCount > 0 && viewer.currentScaleValue === "page-width") {
-            viewer.currentScaleValue = "page-width";
+          const preset = viewer.currentScaleValue;
+          if (viewer.pagesCount > 0 && (preset === "page-width" || preset === "page-fit")) {
+            viewer.currentScaleValue = preset;
           }
         });
         resizeObserver.observe(container!);
         disposeViewer = () => {
+          viewerApiRef.current = null;
           resizeObserver.disconnect();
           for (const view of viewer.getCachedPageViews() as Set<PDFPageView>) view.destroy();
           viewer.setDocument(null);
@@ -117,6 +122,13 @@ function PdfViewer(props: { path: string }) {
           "pagesinit",
           () => {
             viewer.currentScaleValue = "page-width";
+          },
+          { signal },
+        );
+        eventBus.on(
+          "scalechanging",
+          (event: { scale: number; presetValue?: string }) => {
+            setZoom({ scale: event.scale, presetValue: event.presetValue });
           },
           { signal },
         );
@@ -152,6 +164,14 @@ function PdfViewer(props: { path: string }) {
     };
   }, [fileUrl, path]);
 
+  function fitPage(): void {
+    const viewer = viewerApiRef.current;
+    if (!viewer) return;
+    const pageNumber = viewer.currentPageNumber;
+    viewer.currentScaleValue = "page-fit";
+    viewer.currentPageNumber = pageNumber;
+  }
+
   const name = path.split("/").at(-1);
   return (
     <main className="flex h-dvh flex-col">
@@ -170,6 +190,57 @@ function PdfViewer(props: { path: string }) {
             {page} / {total}
           </span>
         )}
+        <div role="group" aria-label="PDFの表示倍率" className="flex shrink-0 items-center gap-0.5">
+          <button
+            type="button"
+            className="grid size-8 place-items-center rounded-md hover:bg-white/10 disabled:opacity-40"
+            aria-label="縮小"
+            title="縮小"
+            disabled={!ready || (zoom?.scale ?? 0) <= 0.1}
+            onClick={() => viewerApiRef.current?.decreaseScale()}
+          >
+            <Minus size={18} />
+          </button>
+          {zoom && (
+            <span className="hidden min-w-10 text-center text-xs tabular-nums sm:block">
+              {Math.round(zoom.scale * 100)}%
+            </span>
+          )}
+          <button
+            type="button"
+            className="grid size-8 place-items-center rounded-md hover:bg-white/10 disabled:opacity-40"
+            aria-label="拡大"
+            title="拡大"
+            disabled={!ready || (zoom?.scale ?? 0) >= 25}
+            onClick={() => viewerApiRef.current?.increaseScale()}
+          >
+            <Plus size={18} />
+          </button>
+          <button
+            type="button"
+            className="grid size-8 place-items-center rounded-md hover:bg-white/10 disabled:opacity-40 aria-pressed:bg-white/15"
+            aria-label="ページ全体を表示"
+            title="ページ全体を表示"
+            aria-pressed={zoom?.presetValue === "page-fit"}
+            disabled={!ready}
+            onClick={fitPage}
+          >
+            <Maximize size={18} />
+          </button>
+          <button
+            type="button"
+            className="grid size-8 place-items-center rounded-md hover:bg-white/10 disabled:opacity-40 aria-pressed:bg-white/15"
+            aria-label="幅に合わせる"
+            title="幅に合わせる"
+            aria-pressed={zoom?.presetValue === "page-width"}
+            disabled={!ready}
+            onClick={() => {
+              if (viewerApiRef.current) viewerApiRef.current.currentScaleValue = "page-width";
+            }}
+          >
+            <MoveHorizontal size={18} />
+          </button>
+        </div>
         <a
           href={fileUrl}
           download={name}
