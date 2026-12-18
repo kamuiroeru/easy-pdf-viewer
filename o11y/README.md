@@ -4,11 +4,11 @@ Ubuntu ホスト上の Easy PDF Viewer からメトリクスを収集し、Grafa
 
 ## 構成
 
-アプリは `@hono/otel` で計測した HTTP リクエストのメトリクスを約 10 秒ごとに OTLP/HTTP で Grafana Alloy へ送信します。Alloy はメトリクスに加えて OTLP ログ・トレースも受け付け、各バックエンドへ転送します。
+アプリは `@hono/otel` で計測した HTTP リクエストのメトリクスを約 10 秒ごとに OTLP/HTTP で Grafana Alloy へ送信します。Alloy はメトリクスに加えて OTLP ログ・トレースも受け付け、各バックエンドへ転送します。また、systemd の `easy-pdf-viewer.service` の journal ログを収集し、Loki に送信します。
 
 | サービス      | 役割                                     | ホスト公開ポート | データボリューム  |
 | ------------- | ---------------------------------------- | ---------------- | ----------------- |
-| Grafana Alloy | OTLP/HTTP の受信と各バックエンドへの転送 | `127.0.0.1:4318` | なし              |
+| Grafana Alloy | OTLP/HTTP の受信、journal ログ収集、転送 | `127.0.0.1:4318` | `alloy-data`      |
 | Prometheus    | メトリクスの保存                         | なし             | `prometheus-data` |
 | Loki          | ログの保存                               | なし             | `loki-data`       |
 | Tempo         | トレースの保存                           | なし             | `tempo-data`      |
@@ -23,6 +23,7 @@ Ubuntu VM に以下を用意してください。
 
 - Docker Engine と Docker Compose プラグイン（[Docker の Ubuntu 向け手順](https://docs.docker.com/engine/install/ubuntu/)）
 - Easy PDF Viewer 本体のセットアップと本番起動（[開発ガイド](../docs/development.md)）
+- journal ログを収集する場合は [systemd による起動](../deploy/README.md)
 
 ## セットアップ手順（Ubuntu VM 上）
 
@@ -79,6 +80,23 @@ sum by (http_request_method, http_response_status_code) (http_server_request_dur
 
 リクエスト処理時間ヒストグラムの `_count` により、`GET` と `curl` に表示されたステータスコードごとの件数を確認できます。
 
+### 4. ログを確認する
+
+Ubuntu VM 上でアプリを再起動し、起動時のログを確認します。
+
+```sh
+sudo systemctl restart easy-pdf-viewer
+sudo journalctl -u easy-pdf-viewer -n 20 --no-pager
+```
+
+Grafana の **Explore** でデータソース **Loki** を選び、次の LogQL を実行します。
+
+```logql
+{service="easy-pdf-viewer"}
+```
+
+時間範囲を直近 15 分に設定し、journal と同じログが表示されることを確認します。
+
 ## 停止とデータの扱い
 
 監視スタックを停止する場合は、リポジトリのルートで以下を実行します。
@@ -87,6 +105,6 @@ sum by (http_request_method, http_response_status_code) (http_server_request_dur
 docker compose -f o11y/compose.yaml down
 ```
 
-- データは各サービスの名前付きボリューム（`prometheus-data` / `loki-data` / `tempo-data` / `grafana-data`）に保存されます。
+- データは各サービスの名前付きボリューム（`alloy-data` / `prometheus-data` / `loki-data` / `tempo-data` / `grafana-data`）に保存されます。
 - `down` で停止したあと、同じ Compose プロジェクトで `up -d` するとデータを引き継げます。
 - ボリュームごと削除する場合は `down -v` を実行してください。
