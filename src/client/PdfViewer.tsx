@@ -17,11 +17,18 @@ GlobalWorkerOptions.workerSrc = workerUrl;
 export function Component() {
   const [params] = useSearchParams();
   const path = params.get("path") ?? "";
-  return <PdfViewer key={path} path={path} />;
+  const disableStream = params.get("stream") === "off";
+  return (
+    <PdfViewer
+      key={JSON.stringify([path, disableStream])}
+      path={path}
+      disableStream={disableStream}
+    />
+  );
 }
 
-function PdfViewer(props: { path: string }) {
-  const { path } = props;
+function PdfViewer(props: { path: string; disableStream: boolean }) {
+  const { path, disableStream } = props;
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<HTMLDivElement>(null);
   const viewerApiRef = useRef<PdfJsViewer | null>(null);
@@ -48,9 +55,10 @@ function PdfViewer(props: { path: string }) {
       standardFontDataUrl: "/assets/pdfjs/standard_fonts/",
       wasmUrl: "/assets/pdfjs/wasm/",
       iccUrl: "/assets/pdfjs/iccs/",
-      // Range requests allow loading page data as needed without downloading the entire file.
+      // Keep page initialization lazy while allowing streaming and range requests.
+      // stream=off restores range-only fetching for comparison.
       disableAutoFetch: true,
-      disableStream: true,
+      disableStream,
     });
     loadingTask.onProgress = ({ loaded, total }: { loaded: number; total: number }) => {
       if (!signal.aborted && total > 0)
@@ -162,7 +170,7 @@ function PdfViewer(props: { path: string }) {
       controller.abort();
       void loadingTask.destroy().catch(() => {});
     };
-  }, [fileUrl, path]);
+  }, [fileUrl, path, disableStream]);
 
   function fitPage(): void {
     const viewer = viewerApiRef.current;
