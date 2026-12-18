@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, expect, it } from "vite-plus/test";
+import { beforeEach, expect, it, vi } from "vite-plus/test";
 import { FileList } from "./FileList";
 
 it("shows the file count and names", () => {
@@ -186,6 +186,61 @@ it("navigates images on horizontal swipes and closes on a downward swipe", () =>
   expect(screen.getByRole("dialog", { name: "a.png" })).toBeTruthy();
   swipe(-60, 80);
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("navigates at the image edges and toggles controls in the center", () => {
+  render(
+    <FileList
+      files={[
+        { kind: "file", name: "a.png", path: "a.png", format: "png", sizeBytes: 1 },
+        { kind: "file", name: "b.png", path: "b.png", format: "png", sizeBytes: 1 },
+      ]}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "a.png" }));
+  const area = screen.getByRole("img", { name: "a.png" }).parentElement;
+  if (!area) throw new Error("image area missing");
+  area.getBoundingClientRect = () => ({ left: 100, width: 500 }) as DOMRect;
+  fireEvent.click(area, { clientX: 350 });
+  expect(
+    screen.getByRole("button", { name: "閉じる" }).parentElement?.classList.contains("hidden"),
+  ).toBe(true);
+  fireEvent.click(area, { clientX: 550 });
+  expect(screen.getByRole("dialog", { name: "b.png" })).toBeTruthy();
+  fireEvent.click(area, { clientX: 150 });
+  expect(screen.getByRole("dialog", { name: "a.png" })).toBeTruthy();
+  fireEvent.click(area, { clientX: 350 });
+  expect(
+    screen.getByRole("button", { name: "閉じる" }).parentElement?.classList.contains("hidden"),
+  ).toBe(false);
+});
+
+it("ignores a synthetic click after a long touch", () => {
+  const now = vi.spyOn(Date, "now");
+  try {
+    now.mockReturnValue(1000);
+    render(
+      <FileList
+        files={[{ kind: "file", name: "a.png", path: "a.png", format: "png", sizeBytes: 1 }]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "a.png" }));
+    const area = screen.getByRole("img", { name: "a.png" }).parentElement;
+    if (!area) throw new Error("image area missing");
+    area.getBoundingClientRect = () => ({ left: 0, width: 500 }) as DOMRect;
+    const header = screen.getByRole("button", { name: "閉じる" }).parentElement;
+    fireEvent.touchStart(area, { touches: [{ clientX: 250, clientY: 100 }] });
+    now.mockReturnValue(2000);
+    fireEvent.touchEnd(area, { touches: [], changedTouches: [{ clientX: 250, clientY: 100 }] });
+    expect(header?.classList.contains("hidden")).toBe(true);
+    fireEvent.click(area, { clientX: 250 });
+    expect(header?.classList.contains("hidden")).toBe(true);
+    now.mockReturnValue(2701);
+    fireEvent.click(area, { clientX: 250 });
+    expect(header?.classList.contains("hidden")).toBe(false);
+  } finally {
+    now.mockRestore();
+  }
 });
 
 it("preloads the two nearest images on each side and reuses them when navigating", () => {
