@@ -50,6 +50,7 @@ export function MediaViewer(props: {
   }
 
   function handleTouchEnd(event: TouchEvent<HTMLDivElement>): void {
+    lastTouch.current = Date.now();
     const start = swipeStart.current;
     swipeStart.current = null;
     const touch = event.changedTouches[0];
