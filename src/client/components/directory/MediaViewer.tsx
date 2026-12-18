@@ -58,9 +58,11 @@ export function MediaViewer(props: {
       ref={dialog}
       onClose={onClose}
       aria-label={entry.name}
-      className={`m-auto h-[calc(100dvh-1rem)] max-h-none w-[calc(100%-1rem)] max-w-none grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-xl bg-[#101713] text-[#edf3ef] backdrop:bg-black/80 open:grid ${isVideo ? "" : "image-viewer"}`}
+      className={`m-auto h-[calc(100dvh-1rem)] max-h-none w-[calc(100%-1rem)] max-w-none overflow-hidden rounded-xl bg-[#101713] text-[#edf3ef] backdrop:bg-black/80 open:grid ${isVideo ? "grid-rows-[auto_minmax(0,1fr)]" : "image-viewer grid-rows-[minmax(0,1fr)]"}`}
     >
-      <div className="flex items-center justify-between gap-2 py-0.5 pr-1 pl-3">
+      <div
+        className={`flex items-center justify-between gap-2 py-0.5 pr-1 pl-3 ${isVideo ? "" : "z-10 col-start-1 row-start-1 m-2 self-start rounded-lg bg-black/65 ring-1 ring-white/15"}`}
+      >
         <h2 className="truncate text-xs" title={entry.name}>
           {entry.name}
         </h2>
@@ -72,7 +74,9 @@ export function MediaViewer(props: {
           <X aria-hidden="true" size={16} />
         </button>
       </div>
-      <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto]">
+      <div
+        className={`grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] ${isVideo ? "" : "col-start-1 row-start-1"}`}
+      >
         <div
           className={`col-start-1 row-start-1 min-h-0 ${isVideo ? "" : "touch-pinch-zoom"}`}
           onTouchStart={handleTouchStart}
