@@ -34,6 +34,7 @@ export const routes: RouteObject[] = [
     HydrateFallback: DirectoryLoading,
     ErrorBoundary: DirectoryError,
   },
+  { path: "/pdf", lazy: () => import("./PdfViewer") },
   { path: "/login", Component: Login, action: loginAction },
   { path: "/logout", action: logoutAction },
 ];

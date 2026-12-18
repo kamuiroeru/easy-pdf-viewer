@@ -4,6 +4,7 @@ import { parseEnv } from "node:util";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, lazyPlugins } from "vite-plus";
+import { viteStaticCopy } from "vite-plugin-static-copy";
 import { networkEnvSchema } from "./src/shared/networkEnv.ts";
 
 const envFile = new URL("./.env", import.meta.url);
@@ -96,6 +97,13 @@ export default defineConfig({
   plugins: lazyPlugins(() => [
     react(),
     tailwindcss(),
+    viteStaticCopy({
+      targets: ["cmaps", "standard_fonts", "wasm", "iccs", "web/images"].map((directory) => ({
+        src: fileURLToPath(new URL(`./node_modules/pdfjs-dist/${directory}/*`, import.meta.url)),
+        dest: `assets/pdfjs/${directory.split("/").at(-1)}`,
+        rename: { stripBase: true },
+      })),
+    }),
     pwaEnabled && {
       name: "epv-pwa",
       transformIndexHtml: () => [
