@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+commit="${SSH_ORIGINAL_COMMAND:-}"
+if [[ ! "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "Expected a commit SHA." >&2
+  exit 1
+fi
+
+cd ${EPV_PROJECT_DIR}
+vp_path=${EPV_VP_PATH}
+export PATH="${vp_path%/*}:$PATH"
+
+exec 9>"$(git rev-parse --git-path epv-cd.lock)"
+flock 9
+
+if [[ "$(git branch --show-current)" != main ]]; then
+  echo "Deployment requires the main branch." >&2
+  exit 1
+fi
+git diff --quiet
+git diff --cached --quiet
+
+git fetch origin main
+git merge-base --is-ancestor "$commit" FETCH_HEAD
+git merge-base --is-ancestor HEAD "$commit"
+git merge --ff-only "$commit"
+
+"$vp_path" install --frozen-lockfile
+"$vp_path" run build
+sudo -n systemctl restart easy-pdf-viewer.service
