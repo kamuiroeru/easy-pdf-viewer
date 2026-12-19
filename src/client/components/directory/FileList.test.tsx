@@ -13,7 +13,7 @@ it("shows the file count and names", () => {
   expect(screen.getByRole("region", { name: "Files 1" }).textContent).toContain("日本語.pdf");
 });
 
-it("links PDFs to the file API and loads their thumbnails", () => {
+it("links PDFs to the PDF viewer and loads their thumbnails", () => {
   render(
     <FileList
       files={[
@@ -29,7 +29,7 @@ it("links PDFs to the file API and loads their thumbnails", () => {
   );
   const link = screen.getByRole("link");
   expect(link.getAttribute("href")).toBe(
-    `/api/files?path=${encodeURIComponent("資料/長い 日本語.PDF")}`,
+    `/pdf?${new URLSearchParams({ path: "資料/長い 日本語.PDF" })}`,
   );
   expect(link.getAttribute("target")).toBe("_blank");
   expect(link.textContent).toContain("長い 日本語");
@@ -52,7 +52,7 @@ it("preserves the PDF link and name when the thumbnail fails", () => {
   fireEvent.error(image);
   expect(link.querySelector("img")).toBeNull();
   expect(link.textContent).toContain("missing.pdf");
-  expect(link.getAttribute("href")).toContain("/api/files?");
+  expect(link.getAttribute("href")).toContain("/pdf?");
 });
 
 it("loads images from the file API without requesting WebM videos", () => {

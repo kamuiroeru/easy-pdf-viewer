@@ -104,7 +104,7 @@ function FileCard(props: {
   return entry.format === FILE_FORMAT.PDF ? (
     <a
       className="flex h-full items-center gap-2 rounded-lg bg-[#20382a] pr-2 hover:bg-[#294735]"
-      href={fileUrl}
+      href={`/pdf?${new URLSearchParams({ path: entry.path })}`}
       aria-label={entry.name}
       aria-description={fileSize}
       target="_blank"
