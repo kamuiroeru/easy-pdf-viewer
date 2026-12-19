@@ -123,7 +123,10 @@ function PdfViewer(props: { path: string; disableStream: boolean }) {
           const first = Math.min(...pageNumbers) - 1;
           const last = Math.max(...pageNumbers) + 1;
           for (const view of cached) {
-            if (view.id !== null && (view.id < first || view.id > last)) view.destroy();
+            if (view.id !== null && (view.id < first || view.id > last)) {
+              view.destroy();
+              view.outputScale = undefined;
+            }
           }
         };
         eventBus.on(
@@ -137,6 +140,12 @@ function PdfViewer(props: { path: string; disableStream: boolean }) {
           "scalechanging",
           (event: { scale: number; presetValue?: string }) => {
             setZoom({ scale: event.scale, presetValue: event.presetValue });
+            // Unloaded pages use the first page as a placeholder. Recalculate their
+            // canvas resolution after the actual page dimensions become available.
+            for (let index = 0; index < viewer.pagesCount; index++) {
+              const view: PDFPageView = viewer.getPageView(index);
+              if (!view.pdfPage) view.outputScale = undefined;
+            }
           },
           { signal },
         );
